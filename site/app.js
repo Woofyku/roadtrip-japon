@@ -1,6 +1,6 @@
 // Interface : voyage, jour, lecture et modification ; liaison avec la carte et le magasin.
 {
-  const $ = i => document.getElementById(i), C = CORE, esc = C.esc, uid = () => Math.random().toString(36).slice(2, 10);
+  const $ = i => document.getElementById(i), C = CORE, R = ROUTE, esc = C.esc, uid = () => Math.random().toString(36).slice(2, 10);
   // Sans WebGL, le programme reste utilisable : une carte muette prend la place de l'autre.
   let mapDead = false, MAP; try { MAP = makeMap(); } catch (e) { mapDead = true; MAP = new Proxy({}, { get: (_, k) => k === "load" ? () => Promise.reject(e) : k === "view" ? {} : k === "altAt" || k === "allure" ? () => 0 : () => { } }); }
   let store0 = null; try { store0 = localStorage; } catch (e) { /* stockage interdit */ }
@@ -15,15 +15,17 @@
   // L'horaire d'un jour, recalculé quand le programme change (plan() donne alors de nouveaux objets)
   const conseil = C.conseils(TEMPLATES, INFOS, FORTS), soleil = (d, k = 0) => { const p = place(d.st[d.st.length - 1]) || place(d.from) || place("tokyo"); return C.soleil(p.lat, p.lon, C.dateAt(st.S.meta.start, d.n - 1 + k)); };
   const horaires = new WeakMap(), H = d => { if (!horaires.has(d)) horaires.set(d, C.horaire(d, place, conseil, soleil(d))); return horaires.get(d); };
+  // Essence de tout le voyage : le réservoir se suit d'un jour à l'autre
+  const portee = () => R.autonomie(st.S.meta.autonomie); let plein = {}; const essence = d => { const a = portee(); if (plein.P !== P || plein.a !== a) plein = { P, a, e: R.essence(P, ESSENCE, a) }; return plein.e.get(d.id) || { stations: [], pleins: [], trous: [] }; };
   const panneau = n => `<span class="panneau" aria-hidden="true"><svg viewBox="0 0 48 44"><path d="M9 2h30c5 0 8 5 5.5 9.3L30 37.5c-2.7 4.7-9.3 4.7-12 0L3.5 11.3C1 7 4 2 9 2z"/></svg>${n}</span>`, numero = n => `<span class="num" aria-hidden="true">${n}</span>`;
   const PH = C.photos(PHOTOS), fort = a => conseil.act(a.t).fort, image = (k, grand) => k ? `<img src="photos/${grand ? "" : "p/"}${k}.webp" alt="" loading="lazy" decoding="async" width="${grand ? 960 : 264}" height="${grand ? 640 : 264}">` : `<span class="vide"></span>`;
 
   // ---------- Panneau : liste ----------
   function summary() {
     const s = st.S.meta, a = C.dateAt(s.start, 0), b = C.dateAt(s.start, P.length - 1), f = (d, o) => d.toLocaleDateString("fr-FR", o);
-    if (document.activeElement !== $("title")) $("title").value = s.title || "Roadtrip moto Japon"; if (document.activeElement !== $("start")) $("start").value = s.start || "";
+    if (document.activeElement !== $("title")) $("title").value = s.title || "Roadtrip moto Japon"; if (document.activeElement !== $("start")) $("start").value = s.start || ""; if (document.activeElement !== $("auto")) $("auto").value = portee();
     fil(); $("debut").textContent = P.length ? `${last(P[0])}, jour 1` : ""; $("bout").textContent = P.length > 1 ? `${last(P[P.length - 1])}, jour ${P.length}` : "";
-    $("srcroad").textContent = P.some(d => d.est) ? "Certains tracés sont estimés à vol d'oiseau." : "Routes OSRM, © contributeurs OpenStreetMap."; $("undo").disabled = !st.canUndo; for (const i of ["add", "mod", "start", "title"]) $(i).disabled = !st.ready; for (const b of $("modes").children) b.disabled = !P.length;
+    $("srcroad").textContent = P.some(d => d.est) ? "Certains tracés sont estimés à vol d'oiseau." : "Routes OSRM, © contributeurs OpenStreetMap."; $("undo").disabled = !st.canUndo; $("gpx").disabled = !P.some(d => d.legs.length); for (const i of ["add", "mod", "start", "auto", "title"]) $(i).disabled = !st.ready; for (const b of $("modes").children) b.disabled = !P.length;
   }
   // La ligne au-dessus des images : le voyage, ou le jour survolé
   function fil(d) {
@@ -46,8 +48,8 @@
      ${h.items.length > 2 ? frise(d, h, s) : ""}
      ${d.note ? `<div class="memo">${icon("notebook-pen")}<p>${esc(C.lie(d.note))}</p></div>` : ""}
      <ol class="plan" aria-label="Déroulé de la journée">${deroule(d, h)}</ol>
-     <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Horaires d'ouverture relevés en décembre 2026 : touche-les pour les revérifier avant de partir.${credits(d)}</p>
-     <div class="foot">${roule && !mapDead ? `<button class="btn pri" data-do="ride">${icon("play")}Rouler cette journée</button><button class="btn carre" data-do="edit" aria-label="Modifier" title="Modifier">${icon("pencil")}</button>` : `<button class="btn pri" data-do="edit">${icon("pencil")}Modifier</button>`}${url ? `<a class="btn carre" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" title="Ouvrir dans Google Maps">${icon("external-link")}</a>` : ""}</div>`;
+     <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Horaires d'ouverture relevés en décembre 2026 : touche-les pour les revérifier avant de partir.${roule ? ` Pleins prévus pour ${km(portee())} d'autonomie, en gardant un cinquième du réservoir. Stations relevées sur OpenStreetMap : certaines ferment le soir et le dimanche.` : ""}${credits(d)}</p>
+     <div class="foot">${roule && !mapDead ? `<button class="btn pri" data-do="ride" aria-label="Rouler cette journée">${icon("play")}<span>Rouler<span class="grand"> cette journée</span></span></button><button class="btn carre" data-do="edit" aria-label="Modifier" title="Modifier">${icon("pencil")}</button>` : `<button class="btn pri" data-do="edit">${icon("pencil")}Modifier</button>`}${roule && fichiers ? `<button class="btn carre" data-do="gpx" aria-label="Fichier GPS de la journée" title="Fichier GPS de la journée">${icon("download")}</button>` : ""}${url ? `<a class="btn carre" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" title="Ouvrir dans Google Maps">${icon("external-link")}</a>` : ""}</div>`;
   }
   // Les photos sont libres à condition de citer leur auteur : sous le plan de chaque jour, et sous la photo agrandie
   const auteur = k => { const p = PHOTOS[k]; return `<a href="${esc(p.s)}" target="_blank" rel="noopener noreferrer">${esc(p.a)}</a> (${p.u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener noreferrer">${esc(p.l)}</a>` : esc(p.l)})`; };
@@ -65,10 +67,13 @@
     let vu = ""; const phare = h.items.find(x => x.k === "act" && fort(d.acts[x.i])) || h.items.find(x => x.k === "act" && PH.act(d.acts[x.i])), top = sommet(d); let cimeDite = false;
     const li = (x, i, cls, noeud, quoi, combien = "") => { const t = C.heure(x.at), dit = x.k !== "route" && x.k !== "trajet"; const q = !dit ? "<span></span>" : `<time class="${t === vu ? "bis" : x.fixe ? "fx" : ""}">${t}</time>`; if (dit) vu = t; return `<li class="${cls}" id="l-${i}"${x.k === "act" ? ` data-nom="${esc(d.acts[x.i].t)}"` : ""}${x.k === "route" ? ` style="--long:${Math.round(28 + Math.min(300, x.min) * .16)}px"` : ""}>${q}<span class="no">${noeud}</span><div>${quoi}</div>${combien ? `<span class="du">${combien}</span>` : ""}</li>`; };
     const lieu = x => `<button class="t" data-go="${esc(x.id)}">${esc(x.nom)}</button>`, al = t => `<p class="al">${icon("triangle-alert")}<span>${t}</span></p>`;
+    // Pleins et tronçons sans pompe, sur le morceau de route où ils tombent
+    const ess = essence(d), routes = h.items.filter(x => x.k === "route" && !x.ferry), ou = f => routes.find(x => f <= x.f1 + 1e-6) || routes[routes.length - 1];
+    const pompe = x => ess.pleins.filter(p => ou(p.f) === x).map(p => `<p class="ess">${icon("fuel")}<span>${p.retour ? "Rendre la moto avec le plein" : "Faire le plein"} : <button data-pompe="${ess.pleins.indexOf(p)}">${esc(R.marque(p.s))}</button>, km\u00a0${nb(p.km)}${p.s[3] ? p.s[3] === "24/7" ? ", ouvert jour et nuit" : `, ouvert ${esc(p.s[3].replace("-", " à "))}` : ""}</span></p>`).join("") + ess.trous.filter(t => ou(t.f) === x).map(t => al((t.veille ? t.fin > d.km - 1 ? `Aucune station sur la route du jour : ${d.n > 1 ? "fais le plein la veille" : "pars avec le plein"}` : `Aucune station sur les ${nb(t.fin)} premiers\u00a0km : ${d.n > 1 ? "fais le plein la veille" : "pars avec le plein"}` : `${km(t.long)} sans station après ${esc(R.marque(t.s))}, km\u00a0${nb(t.km)}`) + (t.grave ? ". Trop long pour ton autonomie : prévois un bidon ou un détour" : ""))).join("");
     return h.items.map((x, i) => {
       if (x.k === "depart") return li(x, i, "depart", `<i class="rond"></i>`, lieu(x), `départ<button class="ib" data-do="heure" aria-label="Changer l'heure de départ" title="Changer l'heure de départ">${icon("pencil")}</button>`);
       if (x.k === "etape") return li(x, i, "etape" + (x.fin ? " fin" : ""), `<i class="rond"></i>`, lieu(x), x.fin ? "arrivée" : "");
-      if (x.k === "route") { const p = x.ferry || cimeDite ? 0 : cime(d, x), dire = p === top && p >= 700; cimeDite ||= dire; return li(x, i, "route" + (x.ferry ? " ferry" : ""), "", `<span class="t">${x.ferry ? "Ferry, " : ""}${km(x.km)}${dire ? `, passe à ${nb(p)}\u00a0m` : ""}${x.repas ? ", déjeuner en route compris" : ""}</span>`, C.hm(x.min)); }
+      if (x.k === "route") { const p = x.ferry || cimeDite ? 0 : cime(d, x), dire = p === top && p >= 700; cimeDite ||= dire; return li(x, i, "route" + (x.ferry ? " ferry" : ""), "", `<span class="t">${x.ferry ? "Ferry, " : ""}${km(x.km)}${dire ? `, passe à ${nb(p)}\u00a0m` : ""}${x.repas ? ", déjeuner en route compris" : ""}</span>${pompe(x)}`, C.hm(x.min)); }
       if (x.k === "trajet") return li(x, i, "trajet", "", `<span class="t">${{ pied: "À pied", metro: "Métro ou train", moto: "À moto" }[x.par]}, ${nb(x.km, 1)}\u00a0km</span>`, C.hm(x.min));
       if (x.k === "repas") { const g = place(x.id)?.gout; return li(x, i, "repas", icon("utensils"), `<span class="t">Déjeuner</span>${g ? `<p>À goûter : ${esc(C.lie(g))}</p>` : ""}`, C.hm(x.min)); }
       if (x.k === "libre") return li(x, i, "libre", `<i class="creux"></i>`, `<span class="t">${x.fin ? "Libre jusqu'au coucher du soleil" : "Temps libre"}</span>`, C.hm(x.min));
@@ -135,6 +140,7 @@
     for (const [id, ds] of nights) { const on = ds.includes(c) || !!c && id === c.from, p = place(id); if (seul && !on) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { tige: true }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
     for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), auj = d === c; if (seul && !auj) continue; put(pin("stop" + (c ? (auj ? " on" : " dim") : ""), p.name, () => auj ? MAP.goTo(p.lat, p.lon, 6, p.name) : select(d.id), { tige: auj }), p, auj ? 90 : 40, auj ? haut(id) : {}); }
     if (c) { const N = H(c).numeros; c.acts.forEach((a, i) => { if ("lat" in a) { const n = N.get(i), e = pin("spot" + (a.ok ? " done" : ""), a.t, () => { see(i); if (narrow.matches && sheetAt === "peek") sheet("half"); versLigne(H(cur()).items.findIndex(x => x.k === "act" && x.i === i)); }, { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
+    if (c) { const e = essence(c), V = new Map(); for (const t of e.trous) if (t.s) V.set(t.s, `Dernière station avant ${km(t.long)}`); for (const p of e.pleins) V.set(p.s, "Plein, " + R.marque(p.s)); for (const [s, t] of V) { const el = pin("pompe", t, () => MAP.goTo(s[0], s[1], 5, t), { num: icon("fuel") }); put(el, { lat: s[0], lon: s[1] }, 85); } }
     if (ideas) for (const id of Object.keys(PLACES)) if (!used.has(id)) { const p = place(id); put(pin("idea", p.name, () => idea(id)), p, 30); }
     for (const [t, lat, lon, max] of MONTS) put(pin("mont", t, () => { stopRide(); MAP.goTo(lat, lon, 26, t.split(",")[0]); }, { tige: true }), { lat, lon }, c ? 70 : 35, { tige: true, max });   // un jour ouvert : le sommet passe avant les étapes des autres jours
     if (!seul) for (const [t, ja, lat, lon, sea, max] of GEO) put(pin("geo" + (sea ? " sea" : ""), t, null, { ja }), { lat, lon }, 5, { geo: true, max: max || 0 });
@@ -226,7 +232,16 @@
   }
   function insert(at) { const a = P[at - 1], b = P[at], id = "j" + uid(), l = a?.st.slice(-1)[0]; change(() => st.S.days[id] = { pos: a ? (b ? (a.pos + b.pos) / 2 : a.pos + 10) : 10, title: "Journée libre", stops: l ? [l] : [], night: a?.night || "", acts: [], note: "" }); select(id); edit = true; panel(true); $("f-title").select(); }
   const move = k => { const d = cur(), t = P[d.n - 1 + k]; if (t) { change(() => { const p = d.pos; let q = t.pos; if (p === q) q += k; st.S.days[sel].pos = q; st.S.days[t.id].pos = p; }); view(cur()); } };
+  // Fichiers GPS. La page Claude passe par sa propre fenêtre d'enregistrement, qui refuse le .gpx mais accepte le .zip.
+  let fichiers = window.claude?.use ? null : (nom, data) => { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([data])); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
+  const gpxDe = d => [R.fichier(d) + ".gpx", R.gpx(d, place, { pleins: essence(d).pleins })];
+  async function enregistrer(L, nom) {
+    if (!L.length || !fichiers) return; const seul = L.length === 1 && !window.claude?.use;
+    try { await fichiers(seul ? L[0][0] : nom + ".zip", seul ? L[0][1] : R.zip(L)); toast(L.length > 1 ? `${L.length} fichiers GPS prêts, un par jour` : "Fichier GPS prêt", false); }
+    catch (e) { if (e?.code !== "declined") toast(e?.code === "rate_limited" ? "Une demande est déjà ouverte, réessaie dans un instant" : "L'enregistrement n'est pas possible ici. Ouvre la page dans un navigateur.", false); }
+  }
   const act = {
+    gpx: () => { const f = gpxDe(cur()); enregistrer([f], f[0].slice(0, -4)); },
     fold: () => fold(false), ride, prev: () => step(-1), next: () => step(1), edit: () => { edit = true; panel(true); $("day").scrollTop = 0; hot(); }, heure: () => { act.edit(); $("f-go").focus(); }, done: () => { edit = false; panel(true); $("day").scrollTop = 0; hot(); },
     unstop: i => { change(() => D().stops = cur().st.filter((_, k) => k !== i)); reframe(); }, up: i => { change(() => { const a = [...cur().st];[a[i - 1], a[i]] = [a[i], a[i - 1]]; D().stops = a; }); reframe(); },
     pick: () => newPlace($("f-stop").value.trim()), unact: i => { change(() => D().acts.splice(i, 1)); toast("Activité supprimée"); },
@@ -240,7 +255,7 @@
   { const montre = e => { const r = e.target.closest(".plan .act"); if (r) light(r.dataset.nom); }; $("day").addEventListener("pointerover", e => e.pointerType === "mouse" && montre(e)); $("day").addEventListener("focusin", montre); $("day").addEventListener("pointerleave", e => e.pointerType === "mouse" && light(null)); }
   $("day").addEventListener("click", e => {
     const v = e.target.closest("[data-vers]"); if (v) return versLigne(v.dataset.vers); const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
-    if ("photo" in q) return agrandir(+q.photo); if (narrow.matches && sheetAt === "full" && ("go" in q || "see" in q)) sheet("half"); if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7, p.name); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);
+    if ("photo" in q) return agrandir(+q.photo); if ("pompe" in q) { const s = essence(cur()).pleins[q.pompe]?.s; if (s) { if (narrow.matches && sheetAt === "full") sheet("half"); stopRide(); MAP.goTo(s[0], s[1], 5, R.marque(s)); } return; } if (narrow.matches && sheetAt === "full" && ("go" in q || "see" in q)) sheet("half"); if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7, p.name); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);
   });
   $("day").addEventListener("input", e => {
     const t = e.target, q = t.dataset; if (!D()) return; if (t.id === "f-stop") return suggest(t.value); if (t.id === "f-act") return hot();
@@ -249,15 +264,16 @@
   $("day").addEventListener("focusin", e => { if (e.target.id === "f-stop") suggest(e.target.value); else if (!e.target.closest(".sug")) { const b = document.querySelector(".sug"); if (b) b.hidden = true; } });
   $("day").addEventListener("focusout", () => setTimeout(() => { if (stale && !$("day").contains(document.activeElement)) panel(true); }, 150));
   $("day").addEventListener("submit", e => { e.preventDefault(); const v = $("f-act").value.trim(); if (!v) return; $("f-act").value = ""; change(() => D().acts.push({ t: v, d: "", ok: false })); $("f-act").focus(); });
-  let toastT; function toast(t) { $("toast").hidden = false; $("toast").firstElementChild.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => $("toast").hidden = true, 7000); }
+  let toastT; function toast(t, annuler = true) { $("toast").hidden = false; $("toast").lastElementChild.hidden = !annuler; $("toast").firstElementChild.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => $("toast").hidden = true, 7000); }
   const undo = () => { st.undo(); $("toast").hidden = true; };
   $("title").addEventListener("input", e => change(() => st.S.meta = { ...st.S.meta, title: e.target.value }, "trip/meta|title")); $("start").addEventListener("change", e => change(() => st.S.meta = { ...st.S.meta, start: e.target.value }));
+  $("auto").addEventListener("change", e => { const v = R.autonomie(e.target.value); e.target.value = v; change(() => st.S.meta = { ...st.S.meta, autonomie: v }); });
   const nextMay = () => { const n = new Date(); return (n.getMonth() > 3 ? n.getFullYear() + 1 : n.getFullYear()) + "-05-15"; };
   $("tpl").onclick = e => { const b = e.target.closest("[data-k]"); if (!b || !st.ready) return; const t = TEMPLATES[b.dataset.k], had = P.length; started = true; $("tpl").hidden = true; change(() => { st.S.days = {}; t.days.forEach((d, i) => st.S.days["j" + String(i + 1).padStart(2, "0") + uid().slice(0, 4)] = { pos: (i + 1) * 10, ...JSON.parse(JSON.stringify(d)) }); st.S.meta = { ...st.S.meta, title: t.title, start: st.S.meta.start || nextMay() }; }); if (had) toast("Programme remplacé par le modèle"); overview(); };
   const menu = o => { $("menu").hidden = !o; $("more").setAttribute("aria-expanded", o); if (!o && P.length) $("tpl").hidden = true; }; $("more").onclick = () => menu($("menu").hidden);
   addEventListener("pointerdown", e => { if (!e.target.closest("#menu,#more,#tpl,#toast")) { if (!$("menu").hidden || !$("tpl").hidden && P.length) menu(false); } });
   $("modes").onclick = e => { const b = e.target.closest("button"); if (b) aller(b.dataset.mode); }; $("vues").onclick = e => { const b = e.target.closest("button"); if (b) setVue(b.dataset.vue); }; $("retour").onclick = () => mode === "rouler" && sel ? aller("jour") : home();
-  $("mod").onclick = () => { $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); templates(); }; $("add").onclick = () => insert(P.length); $("undo").onclick = undo; $("toast").lastElementChild.onclick = undo;
+  $("mod").onclick = () => { $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); templates(); }; $("add").onclick = () => insert(P.length); $("undo").onclick = undo; $("gpx").onclick = () => { menu(false); enregistrer(P.filter(d => d.legs.length).map(gpxDe), "roadtrip-moto-japon-gps"); }; $("toast").lastElementChild.onclick = undo;
   $("open").onclick = () => fold(true); $("plier").onclick = () => fold(false); $("pickx").onclick = endPick;
   function setFlat(f) { stopRide(); MAP.setFlat(f); $("flat").setAttribute("aria-pressed", f); $("app").toggleAttribute("data-plat", f); mode === "rouler" ? MAP.follow() : reframe(); try { store0?.setItem("roadtrip-vue", f ? "2" : "3"); } catch (e) { /* préférence non gardée */ } }
   // Une photo en grand, avec celles du même jour à côté
@@ -287,9 +303,11 @@
   function restore() { hot(); const k = kept; kept = {}; if (!k.sel || !P.some(d => d.id === k.sel)) return false; select(k.sel); if (k.edit) { edit = true; panel(true); $("f-stop").value = k.stop || ""; $("f-act").value = k.act || ""; } return true; }
 
   // ---------- Démarrage ----------
-  for (const [i, n, t] of [["more", "ellipsis"], ["retour", "chevron-left"], ["plier", "arrow-down"], ["open", "panel-left-open", "Programme"], ["zi", "plus"], ["zo", "minus"], ["flat", "layers"], ["all", "maximize"], ["ideas", "lightbulb"], ["pickx", "x"], ["add", "plus", "Ajouter un jour"], ["undo", "undo-2", "Annuler la dernière modification"], ["mod", "calendar", "Repartir d'un modèle"]]) $(i).innerHTML = icon(n) + (t ? esc(t) : "");
+  for (const [i, n, t] of [["more", "ellipsis"], ["retour", "chevron-left"], ["plier", "arrow-down"], ["open", "panel-left-open", "Programme"], ["zi", "plus"], ["zo", "minus"], ["flat", "layers"], ["all", "maximize"], ["ideas", "lightbulb"], ["pickx", "x"], ["add", "plus", "Ajouter un jour"], ["undo", "undo-2", "Annuler la dernière modification"], ["mod", "calendar", "Repartir d'un modèle"], ["gpx", "download", "Fichiers GPS du voyage"]]) $(i).innerHTML = icon(n) + (t ? esc(t) : "");
   for (const b of document.querySelectorAll("#ctl button")) b.title = b.getAttribute("aria-label"); mark(); pivot(null); setMode("voyage"); setVue("moto", false); relayout(); MAP.setReperes(REPERES.map(([type, lat, lon, ry]) => ({ type, lat, lon, ry }))); document.fonts?.addEventListener("loadingdone", () => { MAP.mesurer(); layout(); });
   let f2 = false; try { f2 = store0?.getItem("roadtrip-vue") === "2"; } catch (e) { /* 3D par défaut */ } if (f2) { MAP.setFlat(true); $("flat").setAttribute("aria-pressed", true); $("app").toggleAttribute("data-plat", true); }
+  $("gpx").hidden = !fichiers;
+  window.claude?.use?.("downloads").then(d => { if (!d) return; fichiers = (filename, data) => d.save({ filename, data }); $("gpx").hidden = false; if (sel && !edit) panel(); }, () => { /* pas d'enregistrement dans cette vue : le bouton reste caché */ });
   async function boot() {
     const local = () => { st.goLocal(); say("Modifications gardées dans ce navigateur seulement"); }; if (!window.claude?.use) return local();
     const slow = setTimeout(() => { if (!st.ready) say("Le programme met du temps à répondre. La carte reste utilisable en attendant."); }, 10000), db = await window.claude.use("db"); if (!db) { clearTimeout(slow); return local(); } st.connect(db);

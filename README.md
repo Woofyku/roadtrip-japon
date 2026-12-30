@@ -13,12 +13,14 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 ## Fichiers
 
 - `core.js` : calculs sans interface (distances, programme, horaire de chaque jour, tracés, échelle)
+- `route.js` : pleins conseillés, tronçons sans station, fichiers GPS
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
 - `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
 - `map.js` : caméra, repères, mini-carte, moto
 - `app.js`, `index.html`, `style.css` : interface
 - `data.js`, `legs.js` : lieux, monuments, modèles, durées des visites, horaires d'ouverture avec leur source, routes
+- `essence.js` : stations-service au bord des routes
 - `terrain.js`, `mi.webp`, `pays.jpg`, `tuiles/` : relief et sols, du pays entier au détail le long des routes (voir `tools/`)
 - `photos/`, `photos.js` : une vraie photo par lieu, en grand et en vignette, avec son auteur, sa licence et sa page d'origine
 
@@ -30,6 +32,13 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 - Visites : une durée proposée par lieu, et parfois une heure fixe (un coucher de soleil, une allée à l'aube). Départ, durées et heures fixes se règlent dans « Modifier ».
 - Déjeuner entre 11:00 et 14:30, une fois par jour. Coucher et lever du soleil calculés pour la date et l'étape.
 - Horaires d'ouverture relevés en décembre 2026, source notée à côté de chacun dans `data.js` (`INFOS`). À revérifier avant de partir.
+
+## Essence et GPS
+
+- La moto part avec le plein et le réservoir se suit d'un jour à l'autre. Chaque plein est placé à la dernière station avant d'entamer le dernier cinquième du réservoir. L'autonomie se règle dans le menu (250 km par défaut).
+- Un tronçon de 45 km ou plus sans station est signalé dans la journée, avec la dernière station avant lui.
+- Stations relevées sur OpenStreetMap en décembre 2026, à moins de 300 m de la route. Une station fermée depuis, ou jamais cartographiée, est possible ; peu d'entre elles ont leurs heures d'ouverture.
+- Un fichier GPX par jour contient le tracé exact, les étapes, les visites et les pleins. Un tronçon encore à vol d'oiseau y devient un itinéraire que le GPS recalcule. Dans Claude, qui n'enregistre pas de `.gpx`, le fichier arrive dans un `.zip`.
 
 ## Photos
 
@@ -51,10 +60,11 @@ Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacu
 | Régression | `npm run test:regression` | `tests/browser` |
 | Performance | `npm run test:perf` | `tests/browser` |
 | Gestes au doigt | `npm run test:tactile` | `tests/browser` |
+| Essence et GPS | `npx playwright test route` | `tests/unit/route.test.js`, `tests/browser` |
 | Tout | `npm test` | |
 
 La première fois : `npm ci`, puis `npx playwright install chromium`.
 
 ## Crédits
 
-Relief : Terrain Tiles (AWS Open Data). Eaux, forêts et villes : d'après les tuiles de l'Autorité d'information géospatiale du Japon (国土地理院, GSI), modifiées. Polices : Instrument Sans et Zen Kaku Gothic New (OFL). Routes : OSRM, © contributeurs OpenStreetMap. 3D : three.js (MIT). Icônes : Lucide (ISC). Interface reprise avec [unslop](https://x.com/heydamir) de Damir Sokolovsky (CC BY 4.0).
+Relief : Terrain Tiles (AWS Open Data). Eaux, forêts et villes : d'après les tuiles de l'Autorité d'information géospatiale du Japon (国土地理院, GSI), modifiées. Polices : Instrument Sans et Zen Kaku Gothic New (OFL). Routes : OSRM, © contributeurs OpenStreetMap. Stations-service : © contributeurs OpenStreetMap (ODbL). 3D : three.js (MIT). Icônes : Lucide (ISC). Interface reprise avec [unslop](https://x.com/heydamir) de Damir Sokolovsky (CC BY 4.0).
