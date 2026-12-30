@@ -1,0 +1,19 @@
+{
+  "name": "roadtrip-japon",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "python3 -m http.server 8123 -d site",
+    "test": "npm run test:node && npm run test:browser",
+    "test:node": "node --test tests/unit/*.test.js tests/integration/*.test.js tests/security/*.test.js",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:security": "node --test tests/security/*.test.js && playwright test security",
+    "test:browser": "playwright test",
+    "test:smoke": "playwright test smoke",
+    "test:e2e": "playwright test e2e",
+    "test:regression": "playwright test regression",
+    "test:perf": "playwright test performance"
+  },
+  "devDependencies": { "@playwright/test": "1.63.0" }
+}
