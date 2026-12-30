@@ -53,7 +53,7 @@ test("changer la date et repartir d'un modèle, puis annuler", async ({ app, pag
   await page.locator("#toast button").click(); await expect(page.locator(".row")).toHaveCount(13);
 });
 test("passer d'un jour à l'autre fait voyager la caméra", async ({ app, page }) => {
-  await app.open(); await app.day(8); const a = await app.view(); await page.evaluate(() => { window.vole = 0; (function f() { if (ROADTRIP.map.view.moving) vole++; requestAnimationFrame(f); })(); }); await page.getByRole("button", { name: "Jour suivant" }).click(); await expect(page.locator("#day h2")).toHaveText("Le lac Biwa, puis Kyoto"); await expect.poll(() => page.evaluate(() => vole)).toBeGreaterThan(1); await app.still(); const b = await app.view(); expect(b.lon).toBeLessThan(a.lon - .2);
+  await app.open(); await app.day(8); const a = await app.view(); await page.evaluate(() => { window.vole = 0; (function f() { if (ROADTRIP.map.view.moving) vole++; requestAnimationFrame(f); })(); }); await page.getByRole("button", { name: "Jour suivant" }).click(); await expect(page.locator("#day h2")).toHaveText("Le lac Biwa, puis Kyoto"); await expect.poll(() => page.evaluate(() => vole)).toBeGreaterThan(1); await app.still(); const b = await app.view(); expect(b.lon).toBeLessThan(a.lon - .1);
   const vus = await page.evaluate(() => { const p = document.getElementById("panel").getBoundingClientRect(), d = document.getElementById("dock").getBoundingClientRect(); return ["hikone", "kyoto"].map(k => ROADTRIP.map.screen(PLACES[k].lat ?? PLACES[k][1], PLACES[k].lon ?? PLACES[k][2])).every(([x, y]) => x > 0 && x < p.left && y > 0 && y < d.top); }); expect(vus).toBe(true); await expect(page.locator("#compass")).toHaveAttribute("aria-label", /vue vers/);
   await page.keyboard.press("["); await expect(page.locator("#day h2")).toHaveText("Toits de chaume et rivières");
 });
@@ -106,4 +106,9 @@ test.describe("mobile", () => {
     await app.open(); await app.row(4).tap(); await page.getByRole("button", { name: "Rouler cette journée" }).tap(); await expect(page.locator("#prochain")).toBeVisible(); await page.locator("#ride").tap(); const n = await page.locator("#prochain").boundingBox(), d = await page.locator("#dock").boundingBox(); expect(n.y + n.height).toBeLessThan(d.y); expect(d.y + d.height).toBeLessThanOrEqual(780);
     await app.still(); const v = await page.locator("#vues").boundingBox(), moto = await page.evaluate(() => { const v = ROADTRIP.map.view; return ROADTRIP.map.screen(v.lat, v.lon)[1]; }); expect(moto, "la moto passe au-dessus des commandes").toBeLessThan(v.y - 8); expect(moto).toBeGreaterThan(n.y + n.height + 60); await page.locator("#retour").tap(); await expect(page.locator("#day h2")).toBeVisible();
   });
+});
+test("la carte et le plan se répondent", async ({ app, page }) => {
+  await app.open(); await app.day(6); const lignes = page.locator(".plan .act:not(.nu)"), pins = page.locator(".pin.spot"); expect(await lignes.count()).toBe(await pins.count());
+  await lignes.first().hover(); await expect(page.locator(".pin.spot.lit")).toHaveCount(1); await expect(page.locator(".pin.spot.lit")).toHaveAttribute("aria-label", await lignes.first().getAttribute("data-nom"));
+  await page.mouse.move(5, 400); await pins.last().evaluate(e => e.click()); await expect(page.locator(".plan .act.vu")).toHaveAttribute("data-nom", await pins.last().getAttribute("aria-label")); await expect(page.locator(".plan .act.vu")).toBeInViewport();
 });

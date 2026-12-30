@@ -47,25 +47,29 @@ window.makeMap = (() => {
   // Cadre une liste de [lat,lon] dans la zone laissée libre par les panneaux : on essaie, on mesure, on corrige
   const essai = new THREE.PerspectiveCamera(FOV, 1, .05, 900);
   function poseEssai(x, y, z, r, p, a) { essai.position.setFromSphericalCoords(r, Math.max(.001, p), a); essai.position.x += x; essai.position.y += y; essai.position.z += z; essai.lookAt(x, y, z); essai.updateMatrixWorld(); }
-  function cadrer(w, zoom, pol, az) {
-    let r = 30; const X = w.map(q => q[0]), Z = w.map(q => q[2]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), co = Math.cos(az), si = Math.sin(az), f = C.frame(vw, vh, padTo), tan = Math.tan(FOV * Math.PI / 360); let x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = 0, p = pol; r = Math.max(2, x1 - x0, z1 - z0) * 2;
+  function cadrer(w, zoom, pol, az, zone) {
+    let r = 30; const X = w.map(q => q[0]), Z = w.map(q => q[2]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), co = Math.cos(az), si = Math.sin(az), f = C.frame(vw, vh, padTo), g = zone || f, tan = Math.tan(FOV * Math.PI / 360); let x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = 0, p = pol; r = Math.max(2, x1 - x0, z1 - z0) * 2;
     essai.aspect = vw / vh; essai.setViewOffset(vw, vh, vw / 2 - f.cx, vh / 2 - f.cy, vw, vh);
     for (let i = 0; i < 16; i++) {
       const e = flat ? .02 : relief(r); y = seat(x, z, r); p = Math.min(pol, penche(r)); poseEssai(x, y, z, r, p, az);
       let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, dos = false; for (const q of w) { v3.set(q[0], yOf(q[1]) * e, q[2]).applyMatrix4(essai.matrixWorldInverse); if (v3.z > -.02 * r) { dos = true; break; } v3.applyMatrix4(essai.projectionMatrix); const a = (v3.x + 1) / 2 * vw, b = (1 - v3.y) / 2 * vh; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
-      if (dos) { r *= 1.6; continue; } const k = Math.max((a1 - a0) / f.w, (b1 - b0) / f.h, .001) * zoom, u = 2 * r * tan / vh, dx = ((a0 + a1) / 2 - f.cx) * u * .9, dz = ((b0 + b1) / 2 - f.cy) * u / Math.max(.35, Math.cos(p)) * .8; x += dx * co + dz * si; z += -dx * si + dz * co; r = Math.min(425, Math.max(1.4, r * Math.max(.4, Math.min(2.2, k)) ** .85));
+      if (dos) { r *= 1.6; continue; } const k = Math.max((a1 - a0) / g.w, (b1 - b0) / g.h, .001) * zoom, u = 2 * r * tan / vh, dx = ((a0 + a1) / 2 - g.cx) * u * .9, dz = ((b0 + b1) / 2 - g.cy) * u / Math.max(.35, Math.cos(p)) * .8; x += dx * co + dz * si; z += -dx * si + dz * co; r = Math.min(425, Math.max(1.4, r * Math.max(.4, Math.min(2.2, k)) ** .85));
     }
     return { x, y, z, r, p, az };
   }
-  const echantillon = (pts, n) => { const pas = Math.max(1, Math.floor(pts.length / n)); return pts.filter((_, i) => !(i % pas) || i === pts.length - 1).map(p => { const [x, z] = world(p[0], p[1]); return [x, alt(x, z), z]; }); };
-  function fit(pts, { zoom = 1.25, pol = .98, az = 0, tour = null, ms } = {}) {
-    if (!pts.length) return; if (flat) { pol = .001; az = 0; } const v = az === "beau" ? beau(pts, zoom) : cadrer(echantillon(pts, 160), zoom, pol, az);
+  // Un point tombe-t-il sous une commande de la carte ? Si oui, zones plus petites à essayer : un peu plus haut, un peu à côté, puis davantage
+  function masque(v, w) { poseEssai(v.x, v.y, v.z, v.r, v.p, v.az); const e = flat ? .02 : relief(v.r); return w.some(q => { v3.set(q[0], yOf(q[1]) * e, q[2]).applyMatrix4(essai.matrixWorldInverse).applyMatrix4(essai.projectionMatrix); const x = (v3.x + 1) / 2 * vw, y = (1 - v3.y) / 2 * vh; return blocks.some(b => x > b[0] - 14 && x < b[2] + 14 && y > b[1] - 14 && y < b[3] + 14); }); }
+  function ailleurs() { const p = padTo, l = blocks.filter(b => b[2] > p.l + 1 && b[0] < vw - p.r - 1 && b[3] > p.t + 1 && b[1] < vh - p.b + 1); if (!l.length) return []; const a = Math.min(...l.map(b => b[0])), c = Math.max(...l.map(b => b[2])), h = Math.min(...l.map(b => b[1])); const m = (x, y, k) => x + Math.max(0, y - x) * k; return [.25, .5, .75, 1].flatMap(k => [{ ...p, b: m(p.b, vh - h + 16, k) }, a + c > vw - p.r + p.l ? { ...p, r: m(p.r, vw - a + 16, k) } : { ...p, l: m(p.l, c + 16, k) }]).map(q => C.frame(vw, vh, q)); }
+  const echantillon = (pts, n, cles = 1) => { const pas = Math.max(1, Math.floor(pts.length / n)); return pts.filter((_, i) => !(i % pas) || i >= pts.length - cles).map(p => { const [x, z] = world(p[0], p[1]); return [x, alt(x, z), z]; }); };
+  function fit(pts, { zoom = 1.25, pol = .98, az = 0, tour = null, cles, ms } = {}) {
+    if (!pts.length) return; if (flat) { pol = .001; az = 0; } const w = echantillon(pts, az === "beau" ? 44 : 160, cles), v0 = az === "beau" ? beau(w, zoom) : cadrer(w, zoom, pol, az); let v = v0;
+    if (masque(v0, w)) for (const z of ailleurs()) { const u = cadrer(w, zoom, v0.p, v0.az, z); if (!masque(u, w)) { v = u; break; } }   // même angle, décalé du strict nécessaire
     let along = null; if (tour?.length > 1 && !calm) { const t = C.track(tour); if (t) along = Array.from({ length: 24 }, (_, i) => { const q = t.at(i / 23); return world(q.lat, q.lon); }); }
     fly({ x: v.x, z: v.z, dist: v.r, pol: v.p, az: v.az }, ms ?? (along ? 2000 : 1100), along);
   }
   // Point de vue d'une journée : bas sur l'horizon, une montagne au fond, et la route la moins cachée possible
-  function beau(pts, zoom) {
-    const w = echantillon(pts, 44); let top = null;
+  function beau(w, zoom) {
+    let top = null;
     for (const pol of [1.36, 1.26, 1.14]) { for (let i = 0; i < 12; i++) {
       const az = i * Math.PI / 6, v = cadrer(w, zoom, pol, az), e = relief(v.r); poseEssai(v.x, v.y, v.z, v.r, v.p, az); const c = essai.position; if (c.y < yOf(alt(c.x, c.z)) * e + .06 * v.r) continue;
       let vis = 0; for (const q of w) if (!cache(c, q[0], q[1], q[2], e)) vis++; vis /= w.length; let mont = 0; for (let a = -.32; a < .33; a += .08) for (let d = v.r * .75; d < v.r + 24; d += 1.1) { const x = c.x - Math.sin(az + a) * d, z = c.z - Math.cos(az + a) * d; if (Math.abs(x) > W / 2 || Math.abs(z) > D / 2) break; const h = alt(x, z) / 1000; mont = Math.max(mont, (h * KM * e - c.y * .35) / d * 9 + Math.max(0, h - 2.6) * .25); }
@@ -131,11 +135,10 @@ window.makeMap = (() => {
       if (show && m.tige) {   // le nom en drapeau au-dessus du lieu, sinon rangé à côté de son point
         const h = Math.min(suivi ? 220 : 110, m.objet ? E.hautRepere(m.objet, arbre) * KM / Math.max(.01, w) * u * Math.sin(Math.max(.3, sph.phi)) + 8 : m.el.classList.contains("mont") ? 12 : 18), gauche = c => c === "r" ? px : px - m.lw;
         for (const k of [h, h + 32]) { const t = py - k - m.lh, c = t > 4 && py - k < vh - 4 && [m.side, "r", "l"].find(c => (c === "r" || c === "l") && gauche(c) > 4 && gauche(c) + m.lw < vw - 4 && !hit(gauche(c), t, gauche(c) + m.lw, t + m.lh)); if (c) { etat = "haut"; side = m.side = c; m.el.style.setProperty("--h", k.toFixed(0) + "px"); used.push([gauche(c), t, gauche(c) + m.lw, t + m.lh]); break; } }
-        if (etat === "bas" && m.el.classList.contains("mont")) show = false;
       }
       if (show && !m.geo && etat === "bas") { show = m.must || !hit(px - R + 3, py - R + 3, px + R - 3, py + R - 3); if (show) used.push([px - R, py - R, px + R, py + R]); }
       if (show && etat === "bas") { const box = { r: [px + 10, py - m.lh / 2], l: [px - 10 - m.lw, py - m.lh / 2], b: [px - m.lw / 2, py + 10], t: [px - m.lw / 2, py - 10 - m.lh], c: [px - m.lw / 2, py - m.lh / 2] }; for (const k of m.geo ? "c" : ("rlbt".includes(m.side) ? m.side || "" : "") + "rlbt") { const [a, b] = box[k]; if (a > 4 && a + m.lw < vw - 4 && b > 4 && b + m.lh < vh - 4 && !hit(a, b, a + m.lw, b + m.lh)) { side = m.side = k; used.push([a, b, a + m.lw, b + m.lh]); break; } } }
-      if (m.geo) show = !!side; m.el.classList.toggle("off", !show); q.side = side || "none"; q.etat = etat;
+      if (m.geo || m.el.classList.contains("mont")) show &&= !!side; m.el.classList.toggle("off", !show); q.side = side || "none"; q.etat = etat;
       if (show) { m.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`; if (!m.geo) m.el.classList.toggle("hid", !m.must && behind(m.x, m.y, m.z)); }
     }
     if (rider?.pos) { const a = proj(...rider.pos), b = proj(...ahead(1.5)); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1) rider.rot = Math.atan2(b[0] - a[0], a[1] - b[1]); puck.style.transform = `translate(${(a[0] - 18).toFixed(1)}px,${(a[1] - 18).toFixed(1)}px) rotate(${(rider.rot || 0).toFixed(3)}rad)`; puck.classList.toggle("off", !actif() || a[2] <= .01 || (s < 16 && !flat && !behind(...rider.pos))); }
@@ -156,7 +159,7 @@ window.makeMap = (() => {
   // ---------- Moto ----------
   const VUES = { moto: { dist: .205, pol: 1.455, ms: 520 }, large: { dist: 4.6, pol: 1.2, ms: 150 }, carte: { dist: 15, pol: .5, ms: 130 } }; let vueM = "large";
   function setRider(t) { if (rider?.t === t) return; rider = t && { t, f: 0, play: false, free: true }; E.setPiste(t); if (t && prete) seek(0); if (!t) quitter(); puck.toggleAttribute("hidden", !t); dirty = true; }
-  function seek(f) { rider.f = Math.max(0, Math.min(1, f)); const q = lines.length ? E.surPiste(rider.f) : [0, 0, 0]; rider.pos = [q[0], q[1] * 1000, q[2]]; if (!rider.play && !rider.free && !tween) { const s = orbit(); setCam(q[0], yOf(rider.pos[1]) * relief(s.radius) + leve(), q[2], s.radius, s.phi, flat || vueM === "carte" ? s.theta : look()); } dirty = true; }
+  function seek(f) { rider.f = Math.max(0, Math.min(1, f)); const q = lines.length ? E.surPiste(rider.f) : [0, 0, 0]; rider.pos = [q[0], q[1] * 1000, q[2]]; if (!rider.free && tween?.suit) return viser(); if (!rider.play && !rider.free && !tween) { const s = orbit(); setCam(q[0], yOf(rider.pos[1]) * relief(s.radius) + leve(), q[2], s.radius, s.phi, flat || vueM === "carte" ? s.theta : look()); } dirty = true; }
   const actif = () => rider.f > 0 || rider.play || !rider.free;   // la moto ne se montre que si on roule ou si on lit le profil
   const ahead = km => { const q = E.surPiste(Math.min(1, rider.f + km / rider.t.len)); return [q[0], q[1] * 1000, q[2]]; };
   const look = () => { const k = vueM === "moto" ? 1.1 : 5, a = rider.f > 1 - k / rider.t.len ? E.surPiste(Math.max(0, 1 - k / rider.t.len)) : E.surPiste(rider.f), b = E.surPiste(Math.min(1, Math.max(rider.f, 0) + k / rider.t.len)); return Math.atan2(-(b[0] - a[0]), -(b[2] - a[2])) + (vueM === "moto" ? .16 : 0); };
@@ -164,9 +167,11 @@ window.makeMap = (() => {
   // Hauteur de vue qui passe au-dessus des collines entre la caméra et la moto
   function degage(r, p, a, y) { const [x, , z] = rider.pos; for (let q = p; q > .5; q -= .05) { let ok = true; for (let k = .35; k <= 1.02; k += .13) { const X = x + r * k * Math.sin(q) * Math.sin(a), Z = z + r * k * Math.sin(q) * Math.cos(a); if (yOf(alt(X, Z)) * ex > y + r * k * Math.cos(q) - .05 * r * k) { ok = false; break; } } if (ok) return q; } return .5; }
   function vue(v) { vueM = v; if (rider && !rider.free) follow(); }
-  function follow() {
-    rider.free = false; serre = vueM === "moto"; rider.hold = performance.now() + (calm ? 0 : 1000); const v = VUES[vueM], e = relief(v.dist), a = flat || vueM === "carte" ? 0 : look(), old = ex; ex = e; const y = yOf(rider.pos[1]) * e, p = flat ? .001 : degage(v.dist, v.pol, a, y); ex = old;
-    fly({ x: rider.pos[0], y: flat ? 0 : y + leve(), z: rider.pos[2], dist: v.dist, pol: p, az: a }, 1300);
+  const follow = () => { rider.free = false; serre = vueM === "moto"; rider.hold = performance.now() + (calm ? 0 : 1000); tween = null; viser(); };
+  // Vole vers la moto ; si elle change de place pendant le vol, l'arrivée se déplace avec elle
+  function viser() {
+    const t = tween, v = VUES[vueM], e = relief(v.dist), a = flat || vueM === "carte" ? 0 : look(), old = ex; ex = e; const y = yOf(rider.pos[1]) * e, p = flat ? .001 : degage(v.dist, v.pol, a, y); ex = old;
+    fly({ x: rider.pos[0], y: flat ? 0 : y + leve(), z: rider.pos[2], dist: v.dist, pol: p, az: a }, 1300); tween.suit = true; if (t) Object.assign(tween, { from: t.from, t0: t.t0, lift: t.lift });
   }
   function quitter() { serre = false; if (rider) rider.free = true; }
   function play(ms, cb, end) { if (rider.f >= 1) seek(0); const deja = !rider.free; Object.assign(rider, { play: true, ms, cb, end }); if (!deja) follow(); }

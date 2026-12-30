@@ -60,7 +60,7 @@
   // Le déroulé : quand, la ligne, quoi, combien de temps
   function deroule(d, h) {
     let vu = ""; const fort = h.items.find(x => x.k === "act" && x.n && conseil.act(d.acts[x.i].t).fort) || h.items.find(x => x.k === "act" && x.n), top = sommet(d); let cimeDite = false;
-    const li = (x, i, cls, noeud, quoi, combien = "") => { const t = C.heure(x.at), dit = x.k !== "route" && x.k !== "trajet"; const q = !dit ? "<span></span>" : `<time class="${t === vu ? "bis" : x.fixe ? "fx" : ""}">${t}</time>`; if (dit) vu = t; return `<li class="${cls}" id="l-${i}"${x.k === "route" ? ` style="--long:${Math.round(28 + Math.min(300, x.min) * .16)}px"` : ""}>${q}<span class="no">${noeud}</span><div>${quoi}</div>${combien ? `<span class="du">${combien}</span>` : ""}</li>`; };
+    const li = (x, i, cls, noeud, quoi, combien = "") => { const t = C.heure(x.at), dit = x.k !== "route" && x.k !== "trajet"; const q = !dit ? "<span></span>" : `<time class="${t === vu ? "bis" : x.fixe ? "fx" : ""}">${t}</time>`; if (dit) vu = t; return `<li class="${cls}" id="l-${i}"${x.k === "act" ? ` data-nom="${esc(d.acts[x.i].t)}"` : ""}${x.k === "route" ? ` style="--long:${Math.round(28 + Math.min(300, x.min) * .16)}px"` : ""}>${q}<span class="no">${noeud}</span><div>${quoi}</div>${combien ? `<span class="du">${combien}</span>` : ""}</li>`; };
     const lieu = x => `<button class="t" data-go="${esc(x.id)}">${esc(x.nom)}</button>`, al = t => `<p class="al">${icon("triangle-alert")}<span>${t}</span></p>`;
     return h.items.map((x, i) => {
       if (x.k === "depart") return li(x, i, "depart", `<i class="rond"></i>`, lieu(x), `départ<button class="ib" data-do="heure" aria-label="Changer l'heure de départ" title="Changer l'heure de départ">${icon("pencil")}</button>`);
@@ -129,20 +129,21 @@
     const M = [], put = (el, p, pr, o = {}) => M.push({ el, lat: p.lat, lon: p.lon, pr, ...o }), nights = new Map(), used = new Set(P.flatMap(d => d.st));
     for (const d of P) if (d.st.length) { const k = d.st[d.st.length - 1]; nights.has(k) ? nights.get(k).push(d) : nights.set(k, [d]); }
     const seul = c && mode === "rouler", haut = id => ({ tige: true, objet: objet(place(id)) });   // le nom flotte au-dessus de ce qui se dresse là
-    for (const [id, ds] of nights) { const on = ds.includes(c), p = place(id); if (seul && !on && id !== c.from) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { tige: true }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
+    for (const [id, ds] of nights) { const on = ds.includes(c) || !!c && id === c.from, p = place(id); if (seul && !on) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { tige: true }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
     for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), auj = d === c; if (seul && !auj) continue; put(pin("stop" + (c ? (auj ? " on" : " dim") : ""), p.name, () => auj ? MAP.goTo(p.lat, p.lon) : select(d.id), { tige: auj }), p, auj ? 90 : 40, auj ? haut(id) : {}); }
-    if (c) { const N = H(c).numeros; c.acts.forEach((a, i) => { if ("lat" in a) { const n = N.get(i), e = pin("spot" + (a.ok ? " done" : ""), a.t, () => see(i), { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
+    if (c) { const N = H(c).numeros; c.acts.forEach((a, i) => { if ("lat" in a) { const n = N.get(i), e = pin("spot" + (a.ok ? " done" : ""), a.t, () => { see(i); versLigne(H(cur()).items.findIndex(x => x.k === "act" && x.i === i)); }, { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
     if (ideas) for (const id of Object.keys(PLACES)) if (!used.has(id)) { const p = place(id); put(pin("idea", p.name, () => idea(id)), p, 30); }
     for (const [t, lat, lon, max] of MONTS) put(pin("mont", t, null, { tige: true }), { lat, lon }, c ? 70 : 35, { tige: true, max });   // un jour ouvert : le sommet passe avant les étapes des autres jours
     if (!seul) for (const [t, ja, lat, lon, sea, max] of GEO) put(pin("geo" + (sea ? " sea" : ""), t, null, { ja }), { lat, lon }, 5, { geo: true, max: max || 0 });
     MAP.setMarks(M); dock();
   }
+  const cles = d => d.st.length + d.acts.filter(a => "lat" in a).length;   // étapes et activités, à la fin de la liste : toujours dans le cadre
   const ptsOf = d => [...d.legs.flatMap(l => l.pts), ...d.st.map(s => [place(s).lat, place(s).lon]), ...d.acts.filter(a => "lat" in a).map(a => [a.lat, a.lon])];
-  const view = (d, o) => MAP.fit(ptsOf(d), { zoom: d.legs.length ? 1.2 : 1.5, az: "beau", ...o });
+  const view = (d, o) => MAP.fit(ptsOf(d), { zoom: d.legs.length ? 1.2 : 1.5, az: "beau", cles: cles(d), ...o });
   function overview(ms) { const pts = P.flatMap(d => d.legs.flatMap(l => l.pts)); MAP.fit(pts.length ? pts : [[34.3, 135.2], [36.4, 139.9]], { zoom: 1.08, pol: innerWidth < innerHeight ? .55 : 1, ms }); }
   const reframe = () => { const d = cur(); d ? view(d) : overview(); };
   function see(i) { stopRide(); const a = cur()?.acts[i]; if (a) { MAP.goTo(a.lat, a.lon, 5); light(a.t); } }
-  const light = t => { for (const e of document.querySelectorAll(".pin.spot")) e.classList.toggle("lit", e.getAttribute("aria-label") === t); };
+  const light = t => { for (const e of document.querySelectorAll(".pin.spot")) e.classList.toggle("lit", e.getAttribute("aria-label") === t); for (const e of document.querySelectorAll(".plan .act")) e.classList.toggle("vu", e.dataset.nom === t); };   // le numéro sur la carte et sa ligne dans le plan
   function idea(id) {   // propose de l'ajouter au jour ouvert, sinon au jour dont la route passe le plus près
     const p = place(id); let best = cur(), d0 = 1e9; if (!best) for (const d of P) for (const q of d.legs.flatMap(l => l.pts).filter((_, i) => !(i % 6))) { const h = C.hav(q, [p.lat, p.lon]); if (h < d0) { d0 = h; best = d; } }
     MAP.goTo(p.lat, p.lon, 14); banner(p.name, p.info, best && st.ready ? `Ajouter au jour ${best.n}` : "", () => { endPick(); change(() => { const d = st.S.days[best.id], s = d.stops.filter(place); d.stops = s.length > 1 || best.from !== s[0] ? [...s.slice(0, -1), id, ...s.slice(-1)] : [...s, id]; }); select(best.id); });
@@ -203,7 +204,7 @@
     const A = $("app"), tel = narrow.matches, m = mode, bande = m === "voyage" && open || tel && m === "voyage" ? $("panel").offsetHeight : 0, dockH = m === "voyage" ? 0 : haut("dock"), feuille = innerWidth <= 1180 ? 352 : 392, r = m === "jour" && open && !tel ? feuille + 40 : tel ? 12 : 24, pied = tel ? (m === "voyage" ? bande : m === "jour" ? heights()[sheetAt] : dockH + 12) + 8 : m === "voyage" ? bande + 16 : dockH ? dockH + 40 : 24;
     A.style.setProperty("--droite", r + "px"); A.style.setProperty("--pied", pied + "px"); A.style.setProperty("--bande", bande + "px");
     const p = tel ? { voyage: { l: 20, r: 20, t: 176, b: bande + 112 }, jour: { l: 16, r: 16, t: 64, b: heights()[sheetAt] + 104 }, rouler: { l: 0, r: 0, t: 120, b: dockH + 28 + $("bas").offsetHeight } }[m] : { voyage: { l: 48, r: 48, t: 148, b: bande + 8 }, jour: { l: 32, r: r + 8, t: 104, b: pied }, rouler: { l: 0, r: 0, t: 0, b: dockH + 24 } }[m];
-    const rects = ["panel", "open", "dock", "cadran", "scale", "vues", "marque", "retour", "modes", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).filter(r => r[2] > r[0]);
+    const rects = ["panel", "open", "dock", "cadran", "scale", "vues", "marque", "retour", "modes", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const q = e.getBoundingClientRect(), b = $("bas"), z = b.getBoundingClientRect(), [dx, dy] = tel || !b.contains(e) ? [0, 0] : [innerWidth - r - z.right, innerHeight - pied - z.bottom]; return [q.left + dx, q.top + dy, q.right + dx, q.bottom + dy].map(Math.round); }).filter(r => r[2] > r[0]);
     const k = JSON.stringify([p, rects]); if (now || k !== pads) { pads = k; MAP.setPad(p, now, rects); }
   }
   function fold(o) { open = o; $("panel").classList.toggle("shut", !o); $("panel").inert = !o && !narrow.matches; $("open").hidden = o || mode === "rouler"; layout(); reframe(); (o ? (sel ? $("fold") : $("plier")) : $("open"))?.focus({ preventScroll: true }); }
@@ -233,6 +234,7 @@
   { const montre = e => { const id = e.target.closest(".row")?.dataset.id || null; MAP.hover(id); fil(P.find(d => d.id === id)); }, rien = () => { MAP.hover(null); fil(); }; $("days").addEventListener("pointerover", montre); $("days").addEventListener("focusin", montre); $("days").addEventListener("pointerleave", rien); $("days").addEventListener("focusout", rien); }
   $("days").addEventListener("wheel", e => { const d = $("days"); if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && d.scrollWidth > d.clientWidth) { e.preventDefault(); d.scrollLeft -= e.deltaY; } }, { passive: false });
   const versLigne = i => $("l-" + i)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  { const montre = e => { const r = e.target.closest(".plan .act"); if (r) light(r.dataset.nom); }; $("day").addEventListener("pointerover", e => e.pointerType === "mouse" && montre(e)); $("day").addEventListener("focusin", montre); }
   $("day").addEventListener("click", e => {
     const v = e.target.closest("[data-vers]"); if (v) return versLigne(v.dataset.vers); const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
     if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);

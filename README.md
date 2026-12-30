@@ -1,6 +1,6 @@
 # Roadtrip moto Japon
 
-Carnet de route pour un voyage à moto en solo de Tokyo à Osaka : carte du Japon en relief ou à plat, une image par étape, programme jour par jour, profil d'altitude et route rejouée derrière la moto.
+Carnet de route pour un voyage à moto en solo de Tokyo à Osaka : carte du Japon en relief ou à plat, une image par étape, chaque journée heure par heure, profil d'altitude et route rejouée derrière la moto.
 
 `site/` est la page complète, sans étape de build :
 
@@ -12,15 +12,24 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 
 ## Fichiers
 
-- `core.js` : calculs sans interface (distances, programme, tracés, échelle)
+- `core.js` : calculs sans interface (distances, programme, horaire de chaque jour, tracés, échelle)
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
 - `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
 - `map.js` : caméra, repères, mini-carte, moto
 - `app.js`, `index.html`, `style.css` : interface
-- `data.js`, `legs.js` : lieux, monuments, modèles et routes
+- `data.js`, `legs.js` : lieux, monuments, modèles, durées des visites, horaires d'ouverture avec leur source, routes
 - `terrain.js`, `mi.webp`, `pays.jpg`, `tuiles/` : relief et sols, du pays entier au détail le long des routes (voir `tools/`)
-- `estampes/`, `estampes.js` : l'image de chaque lieu, tirée par le moteur de la page (`tools/estampes.js`, à relancer si les couleurs de la carte changent)
+- `estampes/`, `grandes/`, `estampes.js` : l'image de chaque lieu, et en grand celle du temps fort de chaque jour, tirées par le moteur de la page (`tools/estampes.js`, à relancer si les couleurs de la carte changent)
+
+## Horaire d'une journée
+
+L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enregistrés.
+
+- Route : temps d'OSRM plus un tiers, 50 km/h de moyenne au mieux. Le ferry garde sa durée.
+- Visites : une durée proposée par lieu, et parfois une heure fixe (un coucher de soleil, une allée à l'aube). Départ, durées et heures fixes se règlent dans « Modifier ».
+- Déjeuner entre 11:00 et 14:30, une fois par jour. Coucher et lever du soleil calculés pour la date et l'étape.
+- Horaires d'ouverture relevés en décembre 2026, source notée à côté de chacun dans `data.js` (`INFOS`). À revérifier avant de partir.
 
 ## Façon de travailler
 

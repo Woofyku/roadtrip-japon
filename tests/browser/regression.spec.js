@@ -50,3 +50,24 @@ test("téléphone : aucun nom sous le bouton retour", async ({ app, page }) => {
   await page.setViewportSize({ width: 390, height: 780 }); await app.open(); for (const n of [4, 5, 9]) { await app.day(n); await page.waitForTimeout(400); expect(await page.evaluate(() => { const b = document.getElementById("retour").getBoundingClientRect(); return [...document.querySelectorAll(".pin:not(.off):not([data-side=none]) > b")].filter(e => { const r = e.getBoundingClientRect(); return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map(e => e.textContent); }), "jour " + n).toEqual([]); await page.locator("#retour").click(); await app.still(); }
 });
 test("aucun bouton plus étroit que son texte", async ({ app, page }) => { await app.open(); await app.edit(5); expect(await page.locator(".foot .btn").evaluateAll(l => l.filter(b => { const s = getComputedStyle(b), r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width > b.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 1; }).map(b => b.textContent))).toEqual([]); });
+test("cliquer le profil pendant que la caméra arrive : elle s'arrête à la moto, pas à l'ancien endroit", async ({ app, page }) => {
+  await app.open(); await app.day(4); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await page.locator("#ride").click(); await page.evaluate(() => { ROADTRIP.map.follow(); ROADTRIP.map.seek(.6); }); await app.still();
+  expect(await page.evaluate(() => { const M = ROADTRIP.map, v = M.view, [x, z] = M.moteur.monde(v.lat, v.lon), q = M.moteur.surPiste(.6); return Math.hypot(x - q[0], z - q[2]); })).toBeLessThan(.02);
+});
+test("aucun point de la journée sous les commandes de la carte", async ({ app, page }) => {
+  await app.open(); for (const n of [4, 9]) {
+    if (n > 4) await page.keyboard.press("Escape"); await app.day(n); expect(await page.evaluate(() => {
+      const R = ["cadran", "scale"].map(i => document.getElementById(i).getBoundingClientRect()), out = []; for (const e of document.querySelectorAll(".pin.on,.pin.spot")) { const m = /translate\(([-\d.]+)px, ?([-\d.]+)px/.exec(e.style.transform); if (m && R.some(r => +m[1] > r.left - 4 && +m[1] < r.right + 4 && +m[2] > r.top - 4 && +m[2] < r.bottom + 4)) out.push(e.textContent); } return out;
+    }), "jour " + n).toEqual([]);
+    if (n === 4) await expect(page.locator(".pin.on:not(.off) b", { hasText: "Hakone" })).toBeVisible();   // le point de départ compte comme une étape du jour
+  }
+});
+test("bord de route : ni poteau ni glissière sur la chaussée, et des virages arrondis", async ({ app, page }) => {
+  await app.open(); await app.day(5); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await page.waitForFunction(() => ROADTRIP.map.moteur.bord); await page.locator("#ride").click();
+  const r = await page.evaluate(() => {
+    const E = ROADTRIP.map.moteur, N = 3000, L = Array.from({ length: N + 1 }, (_, i) => E.surPiste(i / N)), pres = (x, z) => Math.min(...L.map(q => Math.hypot(q[0] - x, q[2] - z))) / E.KM, [pt, , rail] = E.bord, P = pt.e.array, R = rail.geometry.attributes.position.array;
+    let poteau = 9, lisse = 9, angle = 0; for (let i = 0; i < pt.geometry.instanceCount; i++) poteau = Math.min(poteau, pres(P[i * 4], P[i * 4 + 2])); for (let i = 0; i < R.length; i += 30) lisse = Math.min(lisse, pres(R[i], R[i + 2]));
+    const cap = i => Math.atan2(L[i + 2][0] - L[i][0], L[i + 2][2] - L[i][2]), A = []; for (let i = 0; i < N - 4; i++) { const d = cap(i + 2) - cap(i); A.push(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI); } A.sort((a, b) => a - b); return { poteau, lisse, angle: A[Math.floor(A.length * .98)], poteaux: pt.geometry.instanceCount };   // les demi-tours aux étapes ne comptent pas
+  });
+  expect(r.poteaux).toBeGreaterThan(200); expect(r.poteau).toBeGreaterThan(.2); expect(r.lisse).toBeGreaterThan(.155); expect(r.angle).toBeLessThan(45);
+});
