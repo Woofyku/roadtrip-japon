@@ -63,7 +63,7 @@
       const dist = new Map([[a, 0]]), from = new Map(), todo = new Set([a]);
       while (todo.size) { let u = null; for (const x of todo) if (u === null || dist.get(x) < dist.get(u)) u = x; todo.delete(u); if (u === b) break; for (const [n, , l] of net.get(u) || []) if (!l.f && dist.get(u) + l.km < (dist.get(n) ?? Infinity)) { dist.set(n, dist.get(u) + l.km); from.set(n, u); todo.add(n); } }
       if (!(dist.get(b) < max)) return; const path = [b]; while (path[0] !== a) path.unshift(from.get(path[0]));
-      const ls = path.slice(1).map((n, i) => known(path[i], n)); return { km: ls.reduce((s, l) => s + l.km, 0), min: ls.reduce((s, l) => s + l.min, 0), pts: ls.flatMap(l => l.pts), ferry: false, est: ls.some(l => l.est) };
+      const ls = path.slice(1).map((n, i) => known(path[i], n)); return { km: ls.reduce((s, l) => s + l.km, 0), min: ls.reduce((s, l) => s + l.min, 0), pts: ls.flatMap(l => l.pts), ferry: false, est: ls.some(l => l.est), via: path };
     }
     return (a, b) => {
       const A = place(a), B = place(b), key = [a, b, A.lat, A.lon, B.lat, B.lon].join(); if (cache.has(key)) return cache.get(key);
@@ -76,12 +76,13 @@
   // ---------- Programme ----------
   // Facultatifs : min = durée en minutes, h = heure fixe ("" : aucune), ou = étape où se passe une activité sans position
   function temporel(a) { const m = num(a.min); return { ...(m > 0 && m <= 1440 ? { min: Math.round(m) } : {}), ...(a.h === "" || enMin(a.h) !== null ? { h: a.h } : {}), ...(typeof a.ou === "string" ? { ou: a.ou.slice(0, 60) } : {}) }; }
+  const prix = v => { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && n >= 0 ? { prix: Math.round(Math.min(n, 9999999)) } : {}; };   // en yens, facultatif
   function cleanDay(d) {
     d = d && typeof d === "object" ? d : {};
     return {
-      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }),
+      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }), ...prix(d.prix),
       stops: Array.isArray(d.stops) ? d.stops.filter(s => typeof s === "string").slice(0, 40) : [],
-      acts: Array.isArray(d.acts) ? d.acts.filter(a => a && typeof a === "object").slice(0, 200).map(a => ({ t: text(a.t), d: text(a.d), ...latlon(a.lat, a.lon), ok: !!a.ok, ...temporel(a) })) : []
+      acts: Array.isArray(d.acts) ? d.acts.filter(a => a && typeof a === "object").slice(0, 200).map(a => ({ t: text(a.t), d: text(a.d), ...latlon(a.lat, a.lon), ok: !!a.ok, ...temporel(a), ...prix(a.prix) })) : []
     };
   }
   function plan(days, place, leg) {   // chaque jour avec son départ, ses tronçons et ses totaux

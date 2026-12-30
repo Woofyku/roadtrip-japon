@@ -20,12 +20,12 @@ test("lien Google Maps : une coordonnée ne peut pas injecter de paramètre", ()
   const P = C.plan({ a: { pos: 1, stops: ["x", "y"] } }, place, C.router(LEGS, place)); assert.equal(C.mapsUrl(P[0], place), "https://www.google.com/maps/search/?api=1&query=35.1,139");
 });
 
-const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js", "estampe.js", "objets.js", "photos.js", "essence.js", "route.js", "tuiles/index.js", "style.css"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
+const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js", "estampe.js", "objets.js", "photos.js", "essence.js", "route.js", "prix.js", "budget.js", "tuiles/index.js", "style.css"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
 test("code du site : ni eval, ni document.write, ni gestionnaire en ligne", () => { for (const [f, s] of ours) { assert.doesNotMatch(s, /\beval\s*\(|new Function|document\.write|javascript:/, f); if (f === "index.html") assert.doesNotMatch(s, /\son[a-z]+=/i); } });
 test("code du site : seules des adresses prévues", () => {
   const ok = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.google\.com|www\.openstreetmap\.org|x\.com)$|^http:\/\/www\.w3\.org$/, sources = Object.values(INFOS).map(i => i.src);   // les sources des horaires ne sont que des liens
   for (const u of sources) assert.match(u, /^https:\/\/[a-z0-9.-]+\/[^\s"'<>]*$/);
-  for (const [f, s] of ours) { const reste = f === "route.js" ? s.replace("http://www.topografix.com/GPX/1/1", "") : f === "photos.js" ? s.replace(/"https:\/\/(commons\.wikimedia\.org\/wiki\/File:|creativecommons\.org\/)[^\s"'<>]*"/g, "") : f === "data.js" ? sources.reduce((t, u) => t.replace(`src: "${u}"`, ""), s) : s; for (const m of reste.match(/https?:\/\/[\w.-]+/g) || []) assert.match(m, ok, f); }
+  for (const [f, s] of ours) { const reste = f === "route.js" ? s.replace("http://www.topografix.com/GPX/1/1", "") : f === "photos.js" ? s.replace(/"https:\/\/(commons\.wikimedia\.org\/wiki\/File:|creativecommons\.org\/)[^\s"'<>]*"/g, "") : f === "prix.js" ? s.replace(/src: "https:\/\/[a-z0-9.-]+\/[^\s"'<>]*"/g, "") : f === "data.js" ? sources.reduce((t, u) => t.replace(`src: "${u}"`, ""), s) : s; for (const m of reste.match(/https?:\/\/[\w.-]+/g) || []) assert.match(m, ok, f); }
 });
 test("bibliothèque 3D : fichiers d'origine, non modifiés", () => {
   const sha = f => require("crypto").createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex"), known = require("./vendor.json");

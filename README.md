@@ -14,6 +14,7 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 
 - `core.js` : calculs sans interface (distances, programme, horaire de chaque jour, tracés, échelle)
 - `route.js` : pleins conseillés, tronçons sans station, fichiers GPS
+- `budget.js`, `prix.js` : budget du voyage, et les prix avec leur source
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
 - `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
@@ -40,6 +41,13 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 - Stations relevées sur OpenStreetMap en décembre 2026, à moins de 300 m de la route. Une station fermée depuis, ou jamais cartographiée, est possible ; peu d'entre elles ont leurs heures d'ouverture.
 - Un fichier GPX par jour contient le tracé exact, les étapes, les visites et les pleins. Un tronçon encore à vol d'oiseau y devient un itinéraire que le GPS recalcule. Dans Claude, qui n'enregistre pas de `.gpx`, le fichier arrive dans un `.zip`.
 
+## Budget
+
+- `prix.js` tient tous les prix en yens, relevés en décembre 2026. `src` donne la page d'où vient le prix ; sans `src`, c'est une estimation. Les nuits et les repas sont des ordres de grandeur en trois niveaux : malin, équilibré, confort.
+- Location : jours entre « Récupérer la moto » et « Rendre la moto », remise à la semaine, supplément pour un retour dans une autre ville. Un loueur qui refuse l'aller simple ajoute un jour et le retour par l'autoroute.
+- Essence d'après la consommation de la moto choisie, péages d'après les kilomètres d'autoroute de chaque tronçon (`tools/peages.py`), 10 % d'imprévus.
+- Le prix réel d'une nuit ou d'une visite se saisit dans « Modifier » et remplace l'estimation. Le vol et le taux de change se règlent dans la fenêtre Budget.
+
 ## Photos
 
 Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacune garde la licence choisie par son auteur (CC0, domaine public, CC BY ou CC BY-SA), différente de celle du code. `photos.js` donne pour chaque fichier l'auteur, la licence et le lien vers l'original, et la page les affiche sous chaque journée et sous la photo agrandie. Elles ont été recadrées et réduites.
@@ -61,6 +69,7 @@ Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacu
 | Performance | `npm run test:perf` | `tests/browser` |
 | Gestes au doigt | `npm run test:tactile` | `tests/browser` |
 | Essence et GPS | `npx playwright test route` | `tests/unit/route.test.js`, `tests/browser` |
+| Budget | `npx playwright test budget` | `tests/unit/budget.test.js`, `tests/browser` |
 | Tout | `npm test` | |
 
 La première fois : `npm ci`, puis `npx playwright install chromium`.
