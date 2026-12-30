@@ -1,8 +1,31 @@
 // Bout en bout : ce que fait vraiment la personne qui prépare son voyage.
 const { test, expect } = require("../helpers/page.js");
 test("lire une journée complète", async ({ app, page }) => {
-  await app.open(); await app.day(6); await expect(page.locator(".way li")).toHaveText([/Matsumoto/, /Shin-Hotaka.*67.km/]); await expect(page.locator(".act")).toHaveCount(3); await expect(page.locator(".night")).toContainText("Okuhida");
+  await app.open(); await app.day(6); await expect(page.locator(".plan .depart")).toContainText(/8:00Matsumoto/); await expect(page.locator(".plan .fin")).toContainText("Shin-Hotaka"); await expect(page.locator(".act")).toHaveCount(3); await expect(page.locator(".nuit")).toContainText("Okuhida");
   await expect(page.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", /google\.com\/maps\/dir.*origin=36\.237,137\.9695&destination=36\.284,137\.575$/);
+});
+const lignes = page => page.locator(".plan > li").evaluateAll(l => l.map(e => [e.className.split(" ")[0], e.querySelector("time")?.textContent || "", (e.querySelector(".t")?.textContent || "").replaceAll("\u00a0", " "), (e.querySelector(".du")?.textContent || "").replaceAll("\u00a0", " ").trim()]));
+test("la journée se lit comme un plan : quand, quoi, combien de temps", async ({ app, page }) => {
+  await app.open(); await app.day(4); expect(await lignes(page)).toEqual([["depart", "8:30", "Hakone", "départ"], ["route", "", expect.stringMatching(/^10 km/), "15 min"], ["act", "8:45", "Route de crête au-dessus du lac Ashi", "30 min"], ["route", "", expect.stringMatching(/^49 km/), "1 h 05"], ["act", "10:20", "Pagode Chureito", "1 h 15"], ["repas", "11:35", "Déjeuner", "1 h"], ["route", "", "4 km", "5 min"],
+    ["etape", "12:40", "Kawaguchiko", ""], ["route", "", "21 km", "25 min"], ["etape", "13:05", "Lac Motosu", "arrivée"], ["act", "13:15", "Rive nord-ouest du lac Motosu", "45 min"], ["libre", "14:00", "Libre jusqu'au coucher du soleil", expect.stringMatching(/^4 h/)], ["soir", expect.stringMatching(/^18:4\d$/), "Coucher du soleil", ""], ["nuit", "", "Camping ou cabane au bord du lac Motosu", ""]]);
+  await expect(page.locator(".repas p")).toContainText("hoto"); await expect(page.locator(".nuit p")).toHaveText(/Demain : soleil levé à 4:\d\d, départ à 8:00/); await expect(page.locator(".st")).toContainText(/84.km1 h 50 de route2 h 30sur place13:05à l'arrivée/); await expect(page.locator(".vue img")).toHaveCount(1);
+});
+test("changer l'heure de départ décale toute la journée", async ({ app, page }) => {
+  await app.open(); await app.day(4); await page.getByRole("button", { name: "Changer l'heure de départ" }).click(); await expect(page.locator("#f-go")).toBeFocused(); await expect(page.locator("#f-go")).toHaveValue("08:30"); await page.locator("#f-go").fill("10:00"); await page.getByRole("button", { name: "Terminé" }).click();
+  await expect.poll(async () => (await app.doc(4)).go).toBe("10:00"); const l = await lignes(page); expect(l[0][1]).toBe("10:00"); expect(l.find(x => x[0] === "etape" && x[3] === "arrivée")[1]).toBe("14:35"); await page.reload(); await app.day(4); await expect(page.locator(".plan time").first()).toHaveText("10:00");
+});
+test("régler la durée et l'heure fixe d'une activité", async ({ app, page }) => {
+  await app.open(); await app.edit(4); await page.locator("#m-1").selectOption("120"); await page.locator("#h-2").fill("17:00"); await page.getByRole("button", { name: "Terminé" }).click(); await expect.poll(async () => { const a = (await app.doc(4)).acts; return [a[1].min, a[2].h]; }).toEqual([120, "17:00"]);
+  const l = await lignes(page); expect(l.find(x => /Chureito/.test(x[2]))[3]).toBe("2 h"); expect(l.find(x => /Motosu/.test(x[2]) && x[0] === "act")[1]).toBe("17:00"); await expect(page.locator(".plan time.fx")).toHaveText("17:00");
+});
+test("enlever une heure fixe proposée", async ({ app, page }) => {
+  await app.open(); await app.edit(12); await expect(page.locator("#h-2")).toHaveValue("19:00"); await page.locator("#h-2").fill(""); await page.getByRole("button", { name: "Terminé" }).click(); await expect.poll(async () => (await app.doc(12)).acts[2].h).toBe(""); expect((await lignes(page)).find(x => /Dotonbori/.test(x[2]))[1]).not.toBe("19:00");
+});
+test("partir trop tard se voit : lieu fermé, arrivée de nuit", async ({ app, page }) => {
+  await app.open(); await app.day(5); await expect(page.locator(".al")).toHaveCount(0); await page.getByRole("button", { name: "Changer l'heure de départ" }).click(); await page.locator("#f-go").fill("13:00"); await page.getByRole("button", { name: "Terminé" }).click(); await expect(page.locator(".act .al")).toHaveText("Trop tard : arriver avant 16:30"); await expect(page.locator(".st .al")).toContainText("arrivée de nuit");
+});
+test("cliquer un moment de la frise amène à sa ligne", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 }); await app.open(); await app.day(5); const but = page.locator(".act", { hasText: "Rue Nakamachi" }), vu = () => but.evaluate(e => { const r = e.getBoundingClientRect(), p = document.getElementById("day").getBoundingClientRect(); return r.top >= p.top && r.bottom <= p.bottom; }); expect(await vu()).toBe(false); await page.locator(".bande .v", { hasText: "4" }).click(); await expect.poll(vu).toBe(true);
 });
 test("modifier titre, nuit et notes, puis recharger", async ({ app, page }) => {
   await app.open(); await app.edit(4); await page.locator("#f-title").fill("Autour du Fuji"); await page.locator("#f-night").fill("Cabane 3"); await page.locator("#f-note").fill("Lampe frontale"); await page.getByRole("button", { name: "Terminé" }).click();
@@ -15,7 +38,7 @@ test("ajouter, cocher et supprimer une activité, puis annuler", async ({ app, p
 });
 test("ajouter une étape du catalogue et la remonter", async ({ app, page }) => {
   await app.open(); await app.edit(7); await page.locator("#f-stop").fill("kanaz"); await page.locator(".sug button").first().click(); await expect.poll(async () => (await app.doc(7)).stops).toEqual(["takayama", "kanazawa"]);
-  await page.getByRole("button", { name: "Avancer Kanazawa" }).click(); await expect.poll(async () => (await app.doc(7)).stops).toEqual(["kanazawa", "takayama"]); await page.getByRole("button", { name: "Terminé" }).click(); await expect(page.locator(".way li")).toHaveCount(3);
+  await page.getByRole("button", { name: "Avancer Kanazawa" }).click(); await expect.poll(async () => (await app.doc(7)).stops).toEqual(["kanazawa", "takayama"]); await page.getByRole("button", { name: "Terminé" }).click(); await expect(page.locator(".plan .depart,.plan .etape")).toHaveCount(3);
 });
 test("poser une étape à soi sur la carte", async ({ app, page }) => {
   await app.open(); await app.edit(7); await page.locator("#f-stop").fill("Café Momo"); await page.locator(".sug button", { hasText: "Placer" }).click(); await expect(page.locator("#pick")).toContainText("Café Momo"); await app.still(); await page.mouse.click(800, 380);
@@ -45,7 +68,7 @@ test("boussole, mini-carte, échelle et vue à plat", async ({ app, page }) => {
   await page.locator("#flat").click(); await app.still(); expect((await app.view()).pol).toBeLessThan(.01); await page.locator("#flat").click(); await app.still(); expect((await app.view()).pol).toBeGreaterThan(.4);
 });
 test("rouler : la caméra suit et annonce ce qui vient", async ({ app, page }) => {
-  await app.open(); await app.day(5); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await expect(page.locator("#prochain p span")).toHaveText(/dans \d+ km/, { timeout: 12000 }); await expect(page.locator("#signe > *")).toBeVisible(); const v = await app.view(); expect(v.riding).toBe(true); expect(v.vue).toBe("moto");
+  await app.open(); await app.day(5); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await expect(page.locator("#prochain p span")).toHaveText(/^dans \d+\skm, vers 10:15$/, { timeout: 12000 }); await expect(page.locator("#signe > *")).toBeVisible(); const v = await app.view(); expect(v.riding).toBe(true); expect(v.vue).toBe("moto");
   await page.locator("#prof").click({ position: { x: 5, y: 20 } }); expect((await app.view()).riding).toBe(false); await page.locator("#prof").focus(); await page.keyboard.press("End"); await expect(page.locator("#prochain")).toContainText(/Arrivée.*Matsumoto/); await page.keyboard.press("Escape"); await expect(page.locator("#day h2")).toHaveText("La grande route de crête");
 });
 test("rouler : trois points de vue", async ({ app, page }) => {

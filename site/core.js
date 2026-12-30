@@ -52,7 +52,7 @@
   const places = (catalog, custom) => id => {
     if (typeof id !== "string") return null; const mine = custom();
     if (Object.hasOwn(mine, id)) { const c = mine[id], p = latlon(c?.lat, c?.lon); return p && { name: text(c.name, 200) || "Sans nom", ...p, info: "Lieu ajouté" }; }
-    if (Object.hasOwn(catalog, id)) { const [name, lat, lon, info] = catalog[id]; return { name, lat, lon, info }; }
+    if (Object.hasOwn(catalog, id)) { const [name, lat, lon, info, gout = ""] = catalog[id]; return { name, lat, lon, info, gout }; }
     return null;
   };
   function router(LEGS, place) {
@@ -74,12 +74,14 @@
   }
 
   // ---------- Programme ----------
+  // Facultatifs : min = durée en minutes, h = heure fixe ("" : aucune), ou = étape où se passe une activité sans position
+  function temporel(a) { const m = num(a.min); return { ...(m > 0 && m <= 1440 ? { min: Math.round(m) } : {}), ...(a.h === "" || enMin(a.h) !== null ? { h: a.h } : {}), ...(typeof a.ou === "string" ? { ou: a.ou.slice(0, 60) } : {}) }; }
   function cleanDay(d) {
     d = d && typeof d === "object" ? d : {};
     return {
-      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000),
+      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }),
       stops: Array.isArray(d.stops) ? d.stops.filter(s => typeof s === "string").slice(0, 40) : [],
-      acts: Array.isArray(d.acts) ? d.acts.filter(a => a && typeof a === "object").slice(0, 200).map(a => ({ t: text(a.t), d: text(a.d), ...latlon(a.lat, a.lon), ok: !!a.ok })) : []
+      acts: Array.isArray(d.acts) ? d.acts.filter(a => a && typeof a === "object").slice(0, 200).map(a => ({ t: text(a.t), d: text(a.d), ...latlon(a.lat, a.lon), ok: !!a.ok, ...temporel(a) })) : []
     };
   }
   function plan(days, place, leg) {   // chaque jour avec son départ, ses tronçons et ses totaux
@@ -101,6 +103,61 @@
   const hm = m => { m = Math.round(m / 5) * 5; return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : ""); };
   const dateAt = (start, i) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(start || ""); if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null; return new Date(+m[1], m[2] - 1, +m[3] + i); };
 
+  // ---------- Horaire d'une journée ----------
+  // En minutes depuis minuit. Route : temps OSRM plus un tiers pour les pauses, 50 km/h de moyenne au mieux.
+  const enMin = s => { const m = typeof s === "string" && /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(s); return m ? m[1] * 60 + +m[2] : null; };
+  const heure = m => { m = (Math.round(m) % 1440 + 1440) % 1440; return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); };
+  const cinq = m => Math.round(m / 5) * 5, temps = l => l.ferry ? l.min : Math.max(l.min * 4 / 3, l.km * 1.2);
+  // Durées, heures et infos pratiques des modèles, retrouvées par titre : un voyage enregistré avant elles en profite aussi
+  function conseils(T, infos = {}, forts = []) { const A = new Map(), J = new Map(); for (const t of Object.values(T)) for (const d of t.days) { J.set(d.title, d.go); for (const a of d.acts) A.set(a.t, { ...a, fort: forts.includes(a.t), info: Object.hasOwn(infos, a.t) ? infos[a.t] : null }); } return { act: t => A.get(t) || {}, go: t => J.get(t) }; }
+  // Étapes k : depart, route, trajet, etape, act, repas, libre, soir (coucher du soleil), nuit. at = heure, min = durée.
+  function horaire(d, place, conseil, sol) {
+    const legs = d.legs || [], t = track(legs.flatMap(l => l.pts)), PRES = 3, bouts = [], items = [], numeros = new Map(), pos = id => { const p = place(id); return p && [p.lat, p.lon]; };
+    if (t) { let n = -1, km = 0, min = 0; for (const l of legs) { n += l.pts.length; km += l.km; min += temps(l); bouts.push({ f: t.cum[n] / t.len, km, min, id: l.b, ferry: l.ferry }); } }
+    const total = bouts.length ? bouts[bouts.length - 1].km : 0, entre = (x, de, vers) => { let p = { f: 0, km: 0, min: 0 }; for (const b of bouts) { if (x <= b[de]) return p[vers] + (b[vers] - p[vers]) * (b[de] > p[de] ? (x - p[de]) / (b[de] - p[de]) : 1); p = b; } return p[vers]; };
+    // 1. Où se passe chaque activité, en km depuis le départ ; à moins de 3 km d'une étape, c'est l'étape
+    const boucle = t && hav(pos(legs[0].a), pos(legs[legs.length - 1].b)) <= 6; let avant = 0;
+    const acts = (d.acts || []).map((a, i) => {
+      const c = conseil?.act(a.t) || {}, p = latlon(a.lat, a.lon), o = { i, min: a.min ?? c.min ?? 45, h: enMin(a.h ?? c.h), info: c.info, p: p && [p.lat, p.lon], km: avant }, ou = a.ou ?? c.ou, e = ou && bouts.filter(b => b.id === ou).pop();
+      if (p && t) { const q = t.nearest(o.p); if (q.km <= 6) { o.km = entre(q.f, "f", "km"); if (boucle && (o.km <= 6 || o.km >= total - 6)) o.km = avant > PRES ? total : 0; } } else if (e) o.km = e.km;
+      const b = [0, ...bouts.map(b => b.km)].reduce((x, y) => Math.abs(y - o.km) < Math.abs(x - o.km) ? y : x); if (Math.abs(b - o.km) <= PRES) o.km = b;
+      avant = o.km; return o;
+    });
+    // 2. Le déroulé, point par point
+    const depart0 = enMin(d.go) ?? enMin(conseil?.go(d.title)) ?? 540; let now = depart0, repas = false, route = 0, depart = null, arrivee = null, ici = null, lieu = t ? d.from : d.st?.[d.st.length - 1] ?? null, n = 0;
+    const note = (k, min = 0, o = {}) => { items.push({ k, at: cinq(now), min, ...o }); now += min; }, manger = p => { repas = true; const o = ici || p, v = lieu || !o ? null : [d.from, ...bouts.map(b => b.id)].map(id => [hav(o, pos(id)), id]).sort((a, b) => a[0] - b[0])[0]; note("repas", 60, { id: lieu || (v && v[0] <= 5 ? v[1] : null) }); };
+    const trajet = a => { const km = ici && a.p ? hav(ici, a.p) : 0; return km <= 1 ? { min: 0 } : t ? { km, par: "moto", min: cinq(5 + km * 2), court: km <= 4 } : km <= 1.6 ? { km, par: "pied", min: cinq(km * 17) } : { km, par: "metro", min: cinq(15 + km * 3) }; };
+    function surPlace(l) {   // les heures fixes attendent leur tour, le reste suit la liste
+      const libres = l.filter(a => a.h === null), fixes = l.filter(a => a.h !== null).sort((a, b) => a.h - b.h || a.i - b.i);
+      while (libres.length || fixes.length) {
+        const L = libres[0], F = fixes[0]; if (!repas && now >= 690 && now <= 870 && (L || F.h - now < 120)) manger((L || F).p);
+        const a = F && (!L || now + trajet(L).min + L.min > F.h) ? fixes.shift() : libres.shift(), tr = trajet(a); if (tr.court) now += tr.min; else if (tr.min) note("trajet", tr.min, { km: tr.km, par: tr.par });
+        if (a.h !== null && now < a.h) { if (a.h - now >= 20) note("libre", a.h - now); now = a.h; }
+        const o = { i: a.i, tard: a.h !== null && now > a.h ? now - a.h : 0, fixe: a.h !== null, ferme: !a.info?.de ? "" : now < enMin(a.info.de) ? "tôt" : now > enMin(a.info.a) ? "tard" : "" }; if (a.p) numeros.set(a.i, o.n = ++n); note("act", a.min, o); ici = a.p || ici;
+      }
+    }
+    const aLa = km => acts.filter(a => a.km === km), tot = Math.min(...aLa(0).filter(a => a.h !== null).map(a => a.h));
+    if (!t) { now = Math.min(now, tot); surPlace(acts); } else {
+      now = Math.min(depart0 - aLa(0).filter(a => a.h === null).reduce((s, a) => s + a.min, 0), tot); surPlace(aLa(0)); if (depart0 - now >= 20) note("libre", depart0 - now); now = depart = Math.max(now, depart0); note("depart", 0, { id: d.from, nom: place(d.from).name });
+      const pts = [...new Set([0, ...bouts.map(b => b.km), ...acts.map(a => a.km)])].sort((a, b) => a - b);
+      for (let j = 1; j < pts.length; j++) {
+        const a = pts[j - 1], b = pts[j], min = cinq(entre(b, "km", "min") - entre(a, "km", "min")), e = bouts.filter(x => x.km === b).pop();
+        if (!repas && now <= 870 && (now >= 690 || now >= 660 && now + min > 750)) manger(); const midi = !repas && now < 750 && now + min >= 810; if (midi) repas = true;   // midi tombe en pleine route
+        note("route", min + (midi ? 60 : 0), { km: b - a, f0: entre(a, "km", "f"), f1: entre(b, "km", "f"), ferry: !!bouts.find(x => b <= x.km).ferry, ...(midi ? { repas: true } : {}) }); route += min; ici = null; lieu = e ? e.id : null;
+        if (e) { if (b === total) arrivee = now; ici = pos(e.id); note("etape", 0, { id: e.id, nom: place(e.id).name, fin: b === total }); } surPlace(aLa(b));
+      }
+    }
+    // 3. Le soir : ce qu'il reste de jour, le coucher du soleil, la nuit
+    const fin = now; if (sol) { const c = sol.coucher; if (c - now >= 30) note("libre", c - cinq(now), { fin: true }); let q = items.length; while (q && items[q - 1].at > c) q--; items.splice(q, 0, { k: "soir", at: c, min: 0 }); now = Math.max(now, c > fin ? c : 0); }
+    items.push({ k: "nuit", at: sol && sol.coucher > fin ? sol.coucher : cinq(fin), min: 0 }); return { items, numeros, depart, arrivee, fin, route, surPlace: acts.reduce((s, a) => s + a.min, 0) };
+  }
+  // Lever et coucher du soleil, à une ou deux minutes près, à l'heure du Japon
+  function soleil(lat, lon, date, fuseau = 9) {
+    if (!date) return null; const j = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12) - Date.UTC(2000, 0, 1, 12)) / 864e5) - lon / 360, m = (357.5291 + .98560028 * j) * R, l = m + (1.9148 * Math.sin(m) + .02 * Math.sin(2 * m) + .0003 * Math.sin(3 * m) + 282.9372) * R;
+    const midi = j + .0053 * Math.sin(m) - .0069 * Math.sin(2 * l), dec = Math.asin(Math.sin(l) * Math.sin(23.4397 * R)), w = (Math.sin(-.833 * R) - Math.sin(lat * R) * Math.sin(dec)) / (Math.cos(lat * R) * Math.cos(dec)); if (Math.abs(w) > 1) return null;
+    const at = x => Math.round((((x + .5) % 1 + 1) % 1 * 1440 + fuseau * 60) % 1440), a = Math.acos(w) / R / 360; return { lever: at(midi - a), coucher: at(midi + a) };
+  }
+
   // ---------- Images des lieux ----------
   function proche(dict, lat, lon, max) { let k = null, d = max; for (const [id, p] of Object.entries(dict || {})) { const h = hav(p, [lat, lon]); if (h <= d) { d = h; k = id; } } return k; }
   // Une image par jour : la destination, sinon une activité, sans répéter ni l'image ni le monument d'un jour précédent
@@ -109,5 +166,5 @@
     return o;
   }
 
-  return { proche, affiches, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
+  return { enMin, heure, temps, conseils, horaire, soleil, proche, affiches, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
 });

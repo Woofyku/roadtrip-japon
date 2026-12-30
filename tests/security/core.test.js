@@ -1,6 +1,6 @@
 // Données hostiles : la base est partagée, donc rien de ce qu'elle contient n'est de confiance.
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path"), { execSync } = require("child_process");
-const C = require("../../site/core.js"), { PLACES, LEGS, dir } = require("../helpers/site.js");
+const C = require("../../site/core.js"), { PLACES, LEGS, INFOS, dir } = require("../helpers/site.js");
 const root = path.join(__dirname, "../..");
 
 test("échappement HTML complet", () => assert.equal(C.esc(`<img src=x onerror="a('b')">&`), "&#60;img src=x onerror=&#34;a(&#39;b&#39;)&#34;&#62;&#38;"));
@@ -22,7 +22,11 @@ test("lien Google Maps : une coordonnée ne peut pas injecter de paramètre", ()
 
 const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js", "estampe.js", "objets.js", "estampes.js", "tuiles/index.js", "style.css"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
 test("code du site : ni eval, ni document.write, ni gestionnaire en ligne", () => { for (const [f, s] of ours) { assert.doesNotMatch(s, /\beval\s*\(|new Function|document\.write|javascript:/, f); if (f === "index.html") assert.doesNotMatch(s, /\son[a-z]+=/i); } });
-test("code du site : seules des adresses prévues", () => { const ok = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.google\.com|www\.openstreetmap\.org|x\.com)$|^http:\/\/www\.w3\.org$/; for (const [f, s] of ours) for (const m of s.match(/https?:\/\/[\w.-]+/g) || []) assert.match(m, ok, f); });
+test("code du site : seules des adresses prévues", () => {
+  const ok = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.google\.com|www\.openstreetmap\.org|x\.com)$|^http:\/\/www\.w3\.org$/, sources = Object.values(INFOS).map(i => i.src);   // les sources des horaires ne sont que des liens
+  for (const u of sources) assert.match(u, /^https:\/\/[a-z0-9.-]+\/[^\s"'<>]*$/);
+  for (const [f, s] of ours) { const reste = f === "data.js" ? sources.reduce((t, u) => t.replace(`src: "${u}"`, ""), s) : s; for (const m of reste.match(/https?:\/\/[\w.-]+/g) || []) assert.match(m, ok, f); }
+});
 test("bibliothèque 3D : fichiers d'origine, non modifiés", () => {
   const sha = f => require("crypto").createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex"), known = require("./vendor.json");
   for (const f in known) assert.equal(sha(f), known[f], f);
