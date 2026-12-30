@@ -181,7 +181,7 @@ window.makeMap = (() => {
   let prev = 0, encore = 0, bougeait = false, tirage = false, essaiSoir = 0;
   function loop(now) {
     requestAnimationFrame(loop); const brut = now - prev, dt = Math.min(80, brut); prev = now;
-    if (tween) step(now); if (wheel) wheelStep(dt); if (rider?.play) ride(now, dt);
+    if (tween) step(now); if (wheel) wheelStep(dt); if (rider?.play) ride(now, Math.min(600, brut));   // en temps réel, même à quelques images par seconde
     if (padT) { const k = ease(Math.min(1, (now - padT.t0) / 380)); for (const i in pad) pad[i] = mix(padT.from[i], padTo[i], k); if (k >= 1) padT = null; offset(); }
     { const w = serre && rider && !rider.free ? 1 : 0; if (roule !== w) { roule = calm ? w : Math.abs(w - roule) < .01 ? w : mix(roule, w, 1 - Math.exp(-dt / 260)); offset(); } }
     if (prog < 1) { prog = Math.min(1, (now - prog0) / 1700); prog = prog >= 1 ? 1 : ease(prog); dirty = true; }
