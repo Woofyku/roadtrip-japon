@@ -1,7 +1,9 @@
 // Performance : budgets larges, car la CI dessine la 3D sans carte graphique.
 const { test, expect, seedOf } = require("../helpers/page.js"), fs = require("fs"), path = require("path"), { dir } = require("../helpers/site.js");
 test.describe.configure({ mode: "serial" });
-test("poids total du site sous 3,2 Mo", () => { const n = fs.readdirSync(dir).reduce((s, f) => s + fs.statSync(path.join(dir, f)).size, 0); console.log("poids", (n / 1e6).toFixed(2), "Mo"); expect(n).toBeLessThan(3.2e6); });
+const poids = d => fs.readdirSync(d).reduce((s, f) => { const e = fs.statSync(path.join(d, f)); return s + (e.isDirectory() ? 0 : e.size); }, 0);
+test("premier chargement sous 4 Mo, site entier sous 13 Mo", () => { const a = poids(dir), t = poids(path.join(dir, "tuiles")), e = poids(path.join(dir, "estampes")); console.log("page", (a / 1e6).toFixed(2), "tuiles", (t / 1e6).toFixed(2), "estampes", (e / 1e6).toFixed(2), "Mo"); expect(a).toBeLessThan(4e6); expect(a + t + e).toBeLessThan(13e6); });
+test("le relief fin ne se charge qu'en s'approchant", async ({ app, page }) => { const n = []; page.on("request", r => /tuiles\/\d/.test(r.url()) && n.push(r.url())); await app.open(); expect(n.length).toBe(0); await app.day(4); await expect.poll(() => n.length).toBeGreaterThan(1); await page.waitForTimeout(1500); expect(n.length).toBeLessThan(30); expect(new Set(n).size).toBe(n.length); });
 test("programme visible vite, carte ensuite", async ({ app, page }) => { const t = Date.now(); await app.open({ map: false }); const a = Date.now() - t; await page.locator("#load").waitFor({ state: "hidden", timeout: 30000 }); const b = Date.now() - t; console.log("programme", a, "ms, carte", b, "ms"); expect(b).toBeLessThan(12000); });
 test("au repos, la carte ne redessine rien", async ({ app, page }) => { await app.open(); await page.waitForTimeout(700); const n = await page.evaluate(() => ROADTRIP.map.stats.frames); await page.waitForTimeout(1200); expect(await page.evaluate(() => ROADTRIP.map.stats.frames) - n).toBeLessThanOrEqual(1); });
 test("le calque de route et les repères coûtent moins de 16 ms par image", async ({ app, page }) => {

@@ -2,6 +2,7 @@
 (function (root, make) { const c = make(); typeof module !== "undefined" ? module.exports = c : root.CORE = c; })(this, () => {
   const R = Math.PI / 180, text = (v, n = 2000) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   const num = v => v === null || v === "" || typeof v === "boolean" || typeof v === "object" ? NaN : Number(v);
+  const lie = s => String(s ?? "").replace(/(\d) (?=\d{3}(?!\d)|(?:km|m|h|min)(?![a-zà-ÿ0-9]))/g, "$1\u00a0");   // « 2 000 m » reste sur une ligne
   const latlon = (a, b) => { const lat = num(a), lon = num(b); return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null; };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 
@@ -100,5 +101,14 @@
   const hm = m => { m = Math.round(m / 5) * 5; return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : ""); };
   const dateAt = (start, i) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(start || ""); if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null; return new Date(+m[1], m[2] - 1, +m[3] + i); };
 
-  return { esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
+  // ---------- Estampes ----------
+  const kanji = n => { if (!Number.isInteger(n) || n < 1 || n > 999) return String(n); const c = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"], u = (v, k) => v ? (v > 1 ? c[v] : "") + k : ""; return u(Math.floor(n / 100), "百") + u(Math.floor(n % 100 / 10), "十") + c[n % 10]; };
+  function proche(dict, lat, lon, max) { let k = null, d = max; for (const [id, p] of Object.entries(dict || {})) { const h = hav(p, [lat, lon]); if (h <= d) { d = h; k = id; } } return k; }
+  // Une image par jour : la destination, sinon une activité, sans répéter ni l'image ni le monument d'un jour précédent
+  function affiches(P, dict, place, max, reperes = []) {
+    const o = {}, used = new Set(), vus = new Set(), monument = k => { const i = proche(reperes.map(r => [r[1], r[2]]), ...dict[k], 2); return i === null ? null : "m" + i; }; for (const d of P) { const p = d.st.length ? place(d.st[d.st.length - 1]) : null, c = [p, ...d.acts.filter(a => "lat" in a)].filter(Boolean).map(q => proche(dict, q.lat, q.lon, max)).filter(Boolean); const libre = c.filter(k => !used.has(k)), k = libre.find(k => !vus.has(monument(k)) && (k === c[0] || monument(k))) || libre[0] || c[0] || null; o[d.id] = k; if (k) { used.add(k); if (monument(k)) vus.add(monument(k)); } }
+    return o;
+  }
+
+  return { kanji, proche, affiches, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
 });

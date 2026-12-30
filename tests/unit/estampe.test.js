@@ -1,0 +1,23 @@
+// Ce que les écrans « Estampe » calculent sans page : chiffres japonais, sceaux, choix des images.
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
+const C = require("../../site/core.js"), { PLACES, LEGS, TEMPLATES, KANJI, REPERES, ESTAMPES, TUILES, OBJ, dir } = require("../helpers/site.js");
+const place = C.places(PLACES, () => ({})), asDays = k => Object.fromEntries(TEMPLATES[k].days.map((d, i) => ["d" + String(i).padStart(2, "0"), { pos: i, ...d }]));
+
+test("nombres en chiffres japonais", () => assert.deepEqual([1, 4, 10, 11, 13, 20, 21, 99, 120].map(C.kanji), ["一", "四", "十", "十一", "十三", "二十", "二十一", "九十九", "百二十"]));
+test("nombre hors limites : chiffres ordinaires", () => assert.deepEqual([0, -2, 1.5, 1000].map(C.kanji), ["0", "-2", "1.5", "1000"]));
+test("lieu le plus proche, dans un rayon", () => { const d = { a: [35, 135], b: [35.01, 135], c: [36, 136] }; assert.equal(C.proche(d, 35.009, 135, 4), "b"); assert.equal(C.proche(d, 37, 135, 4), null); assert.equal(C.proche({}, 35, 135, 4), null); });
+test("une estampe différente pour chaque jour passé au même endroit", () => {
+  const P = C.plan(asDays("alpes"), place, C.router(LEGS, place)), a = C.affiches(P, ESTAMPES, place, 5); assert.equal(Object.keys(a).length, 13); assert.ok(Object.values(a).every(Boolean), JSON.stringify(a)); assert.equal(new Set(Object.values(a)).size, 13);
+});
+test("deux jours au même endroit montrent deux monuments", () => {
+  const P = C.plan(asDays("alpes"), place, C.router(LEGS, place)), a = C.affiches(P, ESTAMPES, place, 5, REPERES), v = P.map(d => a[d.id]); assert.equal(new Set(v).size, 13); assert.equal(v[11], "osaka"); assert.equal(v[12], "a-chateau-d-osaka");
+});
+test("jour sans lieu connu : pas d'estampe, pas d'erreur", () => assert.deepEqual(C.affiches([{ id: "x", st: [], acts: [{ t: "a" }] }], ESTAMPES, place, 5), { x: null }));
+test("chaque lieu du catalogue a son nom japonais et son estampe", () => { for (const id in PLACES) { assert.match(KANJI[id] || "", /^[\u3040-\u30ff\u4e00-\u9fff々ヶ]{2,5}$/, id); assert.ok(C.proche(ESTAMPES, PLACES[id][1], PLACES[id][2], 5), id); } });
+test("repères : objets connus, posés sur la carte", () => { for (const [t, la, lo] of REPERES) { assert.ok(OBJ.includes(t), t); assert.ok(la > 33.3 && la < 37.2 && lo > 134.4 && lo < 140.2, t); } });
+test("chaque estampe annoncée existe, légère, et aucune n'est oubliée", () => { const f = fs.readdirSync(path.join(dir, "estampes")); assert.deepEqual(f.sort(), Object.keys(ESTAMPES).map(k => k + ".webp").sort()); for (const x of f) assert.ok(fs.statSync(path.join(dir, "estampes", x)).size < 45e3, x); });
+test("chaque tuile annoncée existe", () => assert.deepEqual(fs.readdirSync(path.join(dir, "tuiles")).filter(f => f.endsWith(".webp")).map(f => f.slice(0, -5)).sort(), [...TUILES].sort()));
+test("les routes connues ont leur relief fin", () => {
+  const T = { x0: .8736, y0: .38906 }; const t = require("vm").createContext({ window: {} }); require("vm").runInContext(fs.readFileSync(path.join(dir, "terrain.js"), "utf8"), t); Object.assign(T, t.window.TERRAIN); const S = new Set(TUILES), GX = 2 * 4333 / 504, GY = 2 * 3299 / 504; let n = 0, ok = 0;
+  for (const l of Object.values(LEGS)) for (const [la, lo] of C.decode(l.p)) { const u = ((lo + 180) / 360 - T.x0) / (T.x1 - T.x0), v = ((1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 - T.y0) / (T.y1 - T.y0); n++; if (S.has(Math.floor(u * GX) + "_" + Math.floor(v * GY))) ok++; } assert.ok(ok / n > .995, ok / n);
+});

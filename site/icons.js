@@ -1,4 +1,4 @@
-// Icônes Lucide 0.460 (licence ISC, voir lucide.LICENSE) et écusson de route nationale.
+// Icônes Lucide 0.460 (licence ISC, voir lucide.LICENSE).
 {
   const P = {
     "plus": '<path d="M5 12h14"/> <path d="M12 5v14"/>',
@@ -25,8 +25,8 @@
     "map-pin-plus": '<path d="M19.914 11.105A7.298 7.298 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738"/> <circle cx="12" cy="10" r="3"/> <path d="M16 18h6"/> <path d="M19 15v6"/>',
     "notebook-pen": '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/> <path d="M2 6h4"/> <path d="M2 10h4"/> <path d="M2 14h4"/> <path d="M2 18h4"/> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>',
     "calendar": '<path d="M8 2v4"/> <path d="M16 2v4"/> <rect width="18" height="18" x="3" y="4" rx="2"/> <path d="M3 10h18"/>',
+    "tent": '<path d="M3.5 21 14 3"/> <path d="M20.5 21 10 3"/> <path d="M15.5 21 12 15l-3.5 6"/> <path d="M2 21h20"/>',
     "layers": '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/> <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/> <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>'
   };
   window.icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
-  window.shield = n => `<span class="shield"><svg viewBox="0 0 34 32" aria-hidden="true"><path d="M17 1.500C24 1.500 29 2.500 31 4c2 1.700 2 5 0 9.500-3 7-7.500 13-11 16.200-1.800 1.600-4.200 1.600-6 0C10.500 26.500 6 20.500 3 13.500 1 9 1 5.700 3 4c2-1.500 7-2.500 14-2.500z"/></svg><span>${n}</span></span>`;
 }

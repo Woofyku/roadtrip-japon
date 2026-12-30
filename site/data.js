@@ -41,6 +41,19 @@ window.PLACES = {
   nikko: ["Nikko", 36.7560, 139.6000, "Sanctuaires et lacets d'Irohazaka"]
 };
 
+// Le nom de chaque lieu, comme sur les panneaux japonais. Venus Line : le plateau qu'elle traverse.
+window.KANJI = {
+  tokyo: "東京", enoshima: "江の島", kamakura: "鎌倉", hakone: "箱根", kawaguchiko: "河口湖", motosu: "本栖湖", venus: "霧ヶ峰", matsumoto: "松本", narai: "奈良井", tsumago: "妻籠", okuhida: "新穂高", takayama: "高山", shirakawago: "白川郷", gujo: "郡上八幡", kanazawa: "金沢", hikone: "彦根", kyoto: "京都", miyama: "美山", amano: "天橋立",
+  ine: "伊根", nara: "奈良", yoshino: "吉野", koyasan: "高野山", osaka: "大阪", himeji: "姫路", hongu: "熊野本宮", nachi: "那智", shirahama: "白浜", ise: "伊勢", toba: "鳥羽", irago: "伊良湖", hamamatsu: "浜松", dogashima: "堂ヶ島", shimoda: "下田", shuzenji: "修善寺", kusatsu: "草津", shibu: "渋温泉", nikko: "日光"
+};
+// Ce qui se dresse sur la carte : [objet, lat, lon, angle]. En vue large, les premiers passent devant.
+window.REPERES = [
+  ["pagode", 35.5012, 138.8010, 0.4], ["torii", 35.2037, 139.0247, 2.1], ["chateau", 36.2387, 137.9690, 0.3], ["gassho", 36.2572, 136.9060, 0.8], ["tour", 35.6586, 139.7454, 0], ["chateau", 34.6873, 135.5259, 0.2], ["pagode", 34.9805, 135.7477, 0.2], ["temple", 34.2130, 135.5850, 0.5],
+  ["pagode", 35.7148, 139.7967, 0.3], ["torii", 35.6764, 139.6993, 0], ["chateau", 35.7530, 136.9614, 0.6], ["chateau", 35.2765, 136.2517, 0.4], ["gassho", 35.3113, 135.6220, 1.3], ["gassho", 36.1316, 137.2350, 1.1], ["tente", 35.4715, 138.5650, 2.2], ["bain", 36.2780, 137.5660, 0.4],
+  ["torii", 34.9671, 135.7727, 0.3], ["temple", 34.6890, 135.8398, 0], ["chateau", 34.8394, 134.6939, 0.3], ["pagode", 33.6720, 135.8890, 0.7], ["torii", 33.8366, 135.7746, 1.9], ["torii", 34.4590, 136.7230, 1.5], ["temple", 36.7581, 139.5990, 0.4], ["temple", 34.3683, 135.8586, 0.8], ["temple", 35.3168, 139.5358, 0.2],
+  ["phare", 34.5794, 137.0163, 0], ["phare", 34.6604, 138.9740, 0], ["phare", 35.2997, 139.4760, 0], ["tour", 34.6525, 135.5063, 0], ["bain", 36.6228, 138.5966, 0.2], ["bain", 36.7340, 138.4330, 0.9], ["bain", 33.6800, 135.3500, 1.4], ["bain", 34.9710, 138.9280, 0.6]
+];
+
 {
   // a("texte", "détail", lat, lon) : une activité ; le détail et la position sont facultatifs
   const a = (t, d = "", lat, lon) => lat ? { t, d, lat, lon, ok: false } : { t, d, ok: false };
