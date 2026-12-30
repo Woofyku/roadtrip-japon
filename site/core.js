@@ -2,7 +2,7 @@
 (function (root, make) { const c = make(); typeof module !== "undefined" ? module.exports = c : root.CORE = c; })(this, () => {
   const R = Math.PI / 180, text = (v, n = 2000) => typeof v === "string" ? v.slice(0, n) : typeof v === "number" ? String(v) : "";
   const num = v => v === null || v === "" || typeof v === "boolean" || typeof v === "object" ? NaN : Number(v);
-  const lie = s => String(s ?? "").replace(/(\d) (?=\d{3}(?!\d)|(?:km|m|h|min)(?![a-zà-ÿ0-9]))/g, "$1\u00a0");   // « 2 000 m » reste sur une ligne
+  const lie = s => String(s ?? "").replace(/(\d) (?=\d{3}(?!\d)|(?:km|m|h|min)(?![a-zà-ÿ0-9]))/g, "$1\u00a0").replace(/\bmi-(?=[a-zà-ÿ])/g, "mi-\u2060");   // « 2 000 m » et « mi-avril » restent sur une ligne
   const latlon = (a, b) => { const lat = num(a), lon = num(b); return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null; };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 

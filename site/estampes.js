@@ -92,4 +92,4 @@ window.ESTAMPES = {
   "a-plage-de-shirahama-a-shimoda": [34.694, 138.973]
 };
 window.TIRAGE = "3e55bf88";   // couleurs de la carte au moment du tirage
-window.GRANDES = [];
+window.GRANDES = ["a-senso-ji","a-meiji-jingu","a-torii-dans-le-lac-ashi","a-pagode-chureito","a-chateau-de-matsumoto","a-kamikochi-en-bus","a-hida-no-sato","a-belvedere-d-ogimachi","a-chateau-de-hikone","a-fushimi-inari","a-todai-ji","a-dotonbori","a-shinsekai","a-garan-et-temple-kongobu-ji","a-grand-torii-d-oyunohara","a-cascade-de-nachi","a-phare-du-cap-irago","a-coucher-de-soleil-a-dogashima","a-plage-de-shirahama-a-shimoda"];   // celles qui existent aussi en format large

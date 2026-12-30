@@ -46,7 +46,7 @@
      ${h.items.length > 2 ? frise(d, h, s) : ""}
      ${d.note ? `<div class="memo">${icon("notebook-pen")}<p>${esc(C.lie(d.note))}</p></div>` : ""}
      <ol class="plan" aria-label="Déroulé de la journée">${deroule(d, h)}</ol>
-     <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Ouvertures relevées en décembre 2026, à vérifier avant de partir.</p>
+     <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Horaires d'ouverture relevés en décembre 2026 : touche-les pour les revérifier avant de partir.</p>
      <div class="foot">${roule && !mapDead ? `<button class="btn pri" data-do="ride">${icon("play")}Rouler cette journée</button><button class="btn carre" data-do="edit" aria-label="Modifier" title="Modifier">${icon("pencil")}</button>` : `<button class="btn pri" data-do="edit">${icon("pencil")}Modifier</button>`}${url ? `<a class="btn carre" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" title="Ouvrir dans Google Maps">${icon("external-link")}</a>` : ""}</div>`;
   }
   const nomDe = (d, x) => x.k === "route" ? (x.ferry ? "Ferry" : "Route, " + km(x.km)) : x.k === "act" ? d.acts[x.i].t : x.k === "repas" ? "Déjeuner" : "Trajet";
@@ -73,7 +73,7 @@
       if (x.k === "nuit") { const v = P[d.n], w = v && H(v), s = soleil(d, 1), q = [s && `soleil levé à ${C.heure(s.lever)}`, w && w.items.length > 1 && `${w.items[0].k === "depart" ? "départ" : C.lie(nomDe(v, w.items[0]))} à ${C.heure(w.items[0].at)}`].filter(Boolean).join(", "); return `<li class="nuit" id="l-${i}">${icon(/camping|tente|bivouac|cabane/i.test(d.night) ? "tent" : "moon")}<div><span class="t">${esc(C.lie(d.night || "Nuit à choisir"))}</span>${q ? `<p>Demain : ${esc(q)}</p>` : ""}</div></li>`; }
       const a = d.acts[x.i], ici = !!x.n, f = conseil.act(a.t).info, img = x === fort && (C.proche(ESTAMPES, a.lat, a.lon, 4));
       return li(x, i, "act" + (a.ok ? " ok" : "") + (ici ? "" : " nu"), `<label title="Marquer comme fait"><input type="checkbox" id="k-${x.i}" data-ok="${x.i}" ${a.ok ? "checked" : ""} aria-label="Fait : ${esc(a.t)}">${ici ? numero(x.n) : `<i class="case"></i>`}</label>`,
-        `${ici ? `<button class="t" data-see="${x.i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}${f ? `<p class="inf">${icon("clock")}<span>${esc(C.lie(f.t))}</span></p>` : ""}${x.ferme === "tard" ? al(`Trop tard : arriver avant ${C.heure(C.enMin(f.a))}`) : x.ferme ? al(`Trop tôt : ouvre à ${C.heure(C.enMin(f.de))}`) : ""}${x.tard >= 10 ? al(`${C.hm(x.tard)} après l'heure fixée`) : ""}${img ? `<button class="vue" data-see="${x.i}" tabindex="-1" aria-hidden="true">${image(img, true)}</button>` : ""}`, C.hm(x.min));
+        `${ici ? `<button class="t" data-see="${x.i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}${f ? `<p class="inf">${icon("clock")}<a href="${esc(f.src)}" target="_blank" rel="noopener noreferrer" title="Revérifier à la source">${esc(C.lie(f.t))}</a></p>` : ""}${x.ferme === "tard" ? al(`Trop tard : arriver avant ${C.heure(C.enMin(f.a))}`) : x.ferme ? al(`Trop tôt : ouvre à ${C.heure(C.enMin(f.de))}`) : ""}${x.tard >= 10 ? al(`${C.hm(x.tard)} après l'heure fixée`) : ""}${img ? `<button class="vue" data-see="${x.i}" tabindex="-1" aria-hidden="true">${image(img, true)}</button>` : ""}`, C.hm(x.min));
     }).join("");
   }
   // Point haut d'un morceau de route, et de toute la journée, une fois le relief chargé
@@ -131,7 +131,7 @@
     const seul = c && mode === "rouler", haut = id => ({ tige: true, objet: objet(place(id)) });   // le nom flotte au-dessus de ce qui se dresse là
     for (const [id, ds] of nights) { const on = ds.includes(c) || !!c && id === c.from, p = place(id); if (seul && !on) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { tige: true }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
     for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), auj = d === c; if (seul && !auj) continue; put(pin("stop" + (c ? (auj ? " on" : " dim") : ""), p.name, () => auj ? MAP.goTo(p.lat, p.lon) : select(d.id), { tige: auj }), p, auj ? 90 : 40, auj ? haut(id) : {}); }
-    if (c) { const N = H(c).numeros; c.acts.forEach((a, i) => { if ("lat" in a) { const n = N.get(i), e = pin("spot" + (a.ok ? " done" : ""), a.t, () => { see(i); versLigne(H(cur()).items.findIndex(x => x.k === "act" && x.i === i)); }, { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
+    if (c) { const N = H(c).numeros; c.acts.forEach((a, i) => { if ("lat" in a) { const n = N.get(i), e = pin("spot" + (a.ok ? " done" : ""), a.t, () => { see(i); if (narrow.matches && sheetAt === "peek") sheet("half"); versLigne(H(cur()).items.findIndex(x => x.k === "act" && x.i === i)); }, { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
     if (ideas) for (const id of Object.keys(PLACES)) if (!used.has(id)) { const p = place(id); put(pin("idea", p.name, () => idea(id)), p, 30); }
     for (const [t, lat, lon, max] of MONTS) put(pin("mont", t, null, { tige: true }), { lat, lon }, c ? 70 : 35, { tige: true, max });   // un jour ouvert : le sommet passe avant les étapes des autres jours
     if (!seul) for (const [t, ja, lat, lon, sea, max] of GEO) put(pin("geo" + (sea ? " sea" : ""), t, null, { ja }), { lat, lon }, 5, { geo: true, max: max || 0 });
@@ -173,7 +173,7 @@
       const fini = run.f >= 1 || !e, stop = fini ? run.ev.filter(x => x.stop).pop() : e, num = stop.stop ? 0 : H(day).numeros.get(day.acts.findIndex(a => a.t === stop.name)), prevu = H(day).items.filter(x => x.k === "etape" ? x.nom === stop.name : x.k === "act" && day.acts[x.i].t === stop.name)[0], quoi = fini ? "Arrivée" : stop.stop ? "Prochain arrêt" : "À voir", q = $("prochain").lastElementChild.children, cle = [day.n, num, stop.name, fini, !!sel].join();
       if (q[1].dataset.k !== cle) { q[1].dataset.k = cle; $("signe").innerHTML = num > 0 ? numero(num) : panneau(day.n); q[0].textContent = sel ? quoi : `Jour ${day.n}, ${quoi.toLowerCase()}`; q[1].textContent = stop.name; } q[2].textContent = (fini ? km(run.km) : `dans ${away}\u00a0km`) + (prevu ? `, vers ${C.heure(prevu.at)}` : "");
     }
-    s.setAttribute("aria-valuenow", Math.round(run.f * 100)); s.setAttribute("aria-valuetext", `km ${Math.round(at)} sur ${run.km}`); if (e && !e.stop && away <= 8) light(e.name); else if (run.f) light(null);
+    s.setAttribute("aria-valuenow", Math.round(run.f * 100)); s.setAttribute("aria-valuetext", `km ${Math.round(at)} sur ${run.km}`); light(run.f && e && !e.stop && away <= 8 ? e.name : null);
   }
   // Noms sous le profil : départ et arrivée d'abord, puis ce qui tient entre les deux
   function bornes(w, alt) {
@@ -234,7 +234,7 @@
   { const montre = e => { const id = e.target.closest(".row")?.dataset.id || null; MAP.hover(id); fil(P.find(d => d.id === id)); }, rien = () => { MAP.hover(null); fil(); }; $("days").addEventListener("pointerover", montre); $("days").addEventListener("focusin", montre); $("days").addEventListener("pointerleave", rien); $("days").addEventListener("focusout", rien); }
   $("days").addEventListener("wheel", e => { const d = $("days"); if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && d.scrollWidth > d.clientWidth) { e.preventDefault(); d.scrollLeft -= e.deltaY; } }, { passive: false });
   const versLigne = i => $("l-" + i)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  { const montre = e => { const r = e.target.closest(".plan .act"); if (r) light(r.dataset.nom); }; $("day").addEventListener("pointerover", e => e.pointerType === "mouse" && montre(e)); $("day").addEventListener("focusin", montre); }
+  { const montre = e => { const r = e.target.closest(".plan .act"); if (r) light(r.dataset.nom); }; $("day").addEventListener("pointerover", e => e.pointerType === "mouse" && montre(e)); $("day").addEventListener("focusin", montre); $("day").addEventListener("pointerleave", e => e.pointerType === "mouse" && light(null)); }
   $("day").addEventListener("click", e => {
     const v = e.target.closest("[data-vers]"); if (v) return versLigne(v.dataset.vers); const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
     if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);

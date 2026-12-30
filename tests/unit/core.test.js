@@ -67,4 +67,4 @@ test("lien Google Maps du jour", () => {
 test("tracés assez fins pour être suivis de près", () => {   // un tracé trop simplifié coupe les virages, donc raccourcit la route
   for (const [k, l] of Object.entries(LEGS)) if (!l.f && !l.e) { const r = C.track(C.decode(l.p)).len / l.km; assert.ok(r > .97 && r < 1.03, `${k} : ${(r * 100).toFixed(1)} % de la longueur réelle`); }
 });
-test("les nombres et leurs unités ne se coupent pas", () => { assert.equal(C.lie("vers 2 000 m, 30 km"), "vers 2\u00a0000\u00a0m, 30\u00a0km"); assert.equal(C.lie("le 4 mai, 3 jours"), "le 4 mai, 3 jours"); assert.equal(C.lie(null), ""); });
+test("les nombres et leurs unités ne se coupent pas", () => { assert.equal(C.lie("vers 2 000 m, 30 km"), "vers 2\u00a0000\u00a0m, 30\u00a0km"); assert.equal(C.lie("le 4 mai, 3 jours"), "le 4 mai, 3 jours"); assert.equal(C.lie("de mi-novembre à mi-avril"), "de mi-\u2060novembre à mi-\u2060avril"); assert.equal(C.lie(null), ""); });
