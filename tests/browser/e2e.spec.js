@@ -30,7 +30,7 @@ test("changer la date et repartir d'un modèle, puis annuler", async ({ app, pag
   await page.locator("#toast button").click(); await expect(page.locator(".row")).toHaveCount(13);
 });
 test("passer d'un jour à l'autre fait voyager la caméra", async ({ app, page }) => {
-  await app.open(); await app.day(8); const a = await app.view(); await page.getByRole("button", { name: "Jour suivant" }).click(); await expect(page.locator("#day h2")).toHaveText("Le lac Biwa, puis Kyoto"); expect((await app.view()).moving).toBe(true); await app.still(); const b = await app.view(); expect(b.lon).toBeLessThan(a.lon - .2);
+  await app.open(); await app.day(8); const a = await app.view(); await page.evaluate(() => { window.vole = 0; (function f() { if (ROADTRIP.map.view.moving) vole++; requestAnimationFrame(f); })(); }); await page.getByRole("button", { name: "Jour suivant" }).click(); await expect(page.locator("#day h2")).toHaveText("Le lac Biwa, puis Kyoto"); await expect.poll(() => page.evaluate(() => vole)).toBeGreaterThan(1); await app.still(); const b = await app.view(); expect(b.lon).toBeLessThan(a.lon - .2);
   const vus = await page.evaluate(() => { const p = document.getElementById("panel").getBoundingClientRect(), d = document.getElementById("dock").getBoundingClientRect(); return ["hikone", "kyoto"].map(k => ROADTRIP.map.screen(PLACES[k].lat ?? PLACES[k][1], PLACES[k].lon ?? PLACES[k][2])).every(([x, y]) => x > 0 && x < p.left && y > 0 && y < d.top); }); expect(vus).toBe(true); await expect(page.locator("#compass")).toHaveAttribute("aria-label", /vue vers/);
   await page.keyboard.press("["); await expect(page.locator("#day h2")).toHaveText("Toits de chaume et rivières");
 });

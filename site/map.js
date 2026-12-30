@@ -178,7 +178,7 @@ window.makeMap = (() => {
   }
 
   // ---------- Boucle : ne dessine que si quelque chose a bougé, puis affine l'image à l'arrêt ----------
-  let prev = 0, encore = 0, bougeait = false, tirage = false, essaiSoir = 0;
+  let prev = 0, encore = 0, attend = false, bougeait = false, tirage = false, essaiSoir = 0;
   function loop(now) {
     requestAnimationFrame(loop); const brut = now - prev, dt = Math.min(80, brut); prev = now;
     if (tween) step(now); if (wheel) wheelStep(dt); if (rider?.play) ride(now, Math.min(600, brut));   // en temps réel, même à quelques images par seconde
@@ -190,7 +190,7 @@ window.makeMap = (() => {
     const bouge = !!(tween || wheel || padT || prog < 1 || main || rider?.play || (roule > 0 && roule < 1)); if (bougeait && !bouge) dirty = true; bougeait = bouge;
     if (!prete || (!dirty && !encore && fini)) return; const neuf = dirty || encore; dirty = false; const t0 = performance.now(); if (neuf) fini = false;
     cam.near = Math.min(4, r * .045); if (neuf) cam.updateProjectionMatrix(); cam.updateMatrixWorld(); m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); P = m4.elements;
-    const o = E.image({ cam, cible: g, r, ex, flat: plat > .5, f: rider && actif() ? rider.f : null, roule, soir: tirage ? essaiSoir : rider && !flat ? sst(.72, .99, rider.f) * (1 - sst(14, 40, r)) : 0, lim: prog * total, hover, bouge, neuf, dt: brut }); encore = o.encore; fini = o.fini && !encore; arbre = o.s;
+    const o = E.image({ cam, cible: g, r, ex, flat: plat > .5, f: rider && actif() ? rider.f : null, roule, soir: tirage ? essaiSoir : rider && !flat ? sst(.72, .99, rider.f) * (1 - sst(14, 40, r)) : 0, lim: prog * total, hover, bouge, neuf, dt: brut }); encore = o.encore; attend = o.attend; fini = o.fini && !encore; arbre = o.s;
     if (neuf) { place(); drawMini(); viewCb?.({ az: s.theta, flat, kmPerPx: 2 * r * Math.tan(FOV * Math.PI / 360) / vh / KM }); } stats.frames++; stats.last = performance.now() - t0;
   }
   function size() { const r = stage.getBoundingClientRect(); vw = Math.round(r.width) || 1; vh = Math.round(r.height) || 1; E.dim(vw, vh); cam.aspect = vw / vh; offset(); }
@@ -208,6 +208,6 @@ window.makeMap = (() => {
     tirage: o => { essaiSoir = 0; tirage = o; dirty = true; },
     portrait: (lat, lon, { km, pol = null, az = null, soir = 0, repere = false }) => { const [x, z] = world(lat, lon), r = km * KM; essaiSoir = soir; tween = null; E.loupe(repere ? km * .2 / (3.1 * E.taille(km, 0)) : 1); let best = null; for (let i = 0; i < 24; i++) { const a = az ?? i * Math.PI / 12, p = pol ?? 1.42, e = relief(r), y = yOf(alt(x, z)) * e + (repere ? .17 : .08) * km * KM; poseEssai(x, y, z, r, p, a); const c = essai.position, libre = !cache(c, x, alt(x, z), z, e) && c.y > yOf(alt(c.x, c.z)) * e + .03 * r; let m = 0; for (let k = -.18; k < .19; k += .06) for (let d = r * 1.4; d < 14; d += .3) { const X = c.x - Math.sin(a + k) * d, Z = c.z - Math.cos(a + k) * d; if (Math.abs(X) > W / 2 || Math.abs(Z) > D / 2) break; m = Math.max(m, (yOf(alt(X, Z)) * e - c.y) / d); } const n = Math.min(m, .22) * 8 + (libre ? 2 : 0); if (!best || n > best.n) best = { n, a, y, p }; if (az != null) break; } setCam(x, best.y, z, r, best.p, best.a); },
     poser: (lat, lon, dist, pol, az) => { const [x, z] = world(lat, lon); tween = null; setCam(x, yOf(alt(x, z)) * relief(dist), z, dist, pol, az); },
-    screen: (a, b) => { const [x, z] = world(a, b); return proj(x, alt(x, z), z).slice(0, 2); }, at: (px, py) => { const p = ground(px, py); return p && geo(...p); }, get view() { const s = orbit(), g = geo(ctl.target.x, ctl.target.z); return { lat: g[0], lon: g[1], dist: s.radius, az: s.theta, pol: s.phi, flat, pret: prete && fini && !dirty, moving: !!(tween || wheel || padT || prog < 1), riding: !!rider?.play, free: !!rider?.free, vue: vueM }; }
+    screen: (a, b) => { const [x, z] = world(a, b); return proj(x, alt(x, z), z).slice(0, 2); }, at: (px, py) => { const p = ground(px, py); return p && geo(...p); }, get view() { const s = orbit(), g = geo(ctl.target.x, ctl.target.z); return { lat: g[0], lon: g[1], dist: s.radius, az: s.theta, pol: s.phi, flat, pret: prete && fini && !dirty && !attend, moving: !!(tween || wheel || padT || prog < 1), riding: !!rider?.play, free: !!rider?.free, vue: vueM }; }
   };
 });

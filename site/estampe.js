@@ -114,12 +114,12 @@ window.makeEstampe = (() => {
       for (let j = 0, o = 0; j < MH; j++) { const y = (j + .5) / MH * T.h - .5; for (let i = 0; i < MW; i++, o++) { M[o] = bil(H, T.w, T.h, (i + .5) / MW * T.w - .5, y) + (mp[o * 4] - 128) * 5; if (M[o] < 1) M[o] = 0; half[o] = th(M[o] / 1000); } } mid = M;
       U.tM.value = donnee(half, MW, MH, THREE.RedFormat, THREE.HalfFloatType); const t = new THREE.Texture(p); t.flipY = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy()); t.format = THREE.RGBFormat; t.needsUpdate = true; U.tP.value = t; ren.initTexture(t); bas = { w: 1536, h: 1169, d: lire(p, 1536, 1169) }; gen++; salir();
     }
-    let vols = 0; const attente = new Map();
+    let vols = 0, passage = 0; const attente = new Map();
     async function tuile(cle) {
       const t = { cle, t0: 0, vu: performance.now() }; tuiles.set(cle, t); vols++;
       try { const im = await image(`tuiles/${cle}.webp`); await new Promise(r => requestAnimationFrame(r)); const s = lire(im, 1024, 1024), px = new Uint8Array(512 * 512 * 4), r = new Uint8Array(512 * 512); for (let j = 0, o = 0; j < 512; j++) for (let i = 0; i < 512; i++, o++) { const a = (j * 1024 + i) * 4, b = a + 2048, c = a + 512 * 4096; px[o * 4] = s[a]; px[o * 4 + 1] = s[b]; px[o * 4 + 2] = s[c]; r[o] = px[o * 4 + 3] = s[c + 2048]; }
         t.d = { px, r }; t.tex = donnee(px, 512, 512, THREE.RGBAFormat, THREE.UnsignedByteType, true); t.tex.anisotropy = 4; t.t0 = performance.now(); const [i, j] = cle.split("_").map(Number); t.fr = new THREE.Vector4((i - 4 / 504) / GX, (j - 4 / 504) / GY, GX * 504 / 512, GY * 504 / 512); t.bord = [(i / GX - .5) * W, (j / GY - .5) * D, ((i + 1) / GX - .5) * W, ((j + 1) / GY - .5) * D]; gen++; poserTrace(t.bord); salir("relief");
-      } catch (e) { t.rate = true; } vols--;
+      } catch (e) { t.rate = true; salir(); } vols--;
     }
 
     // ---------- Sol : blocs de plus en plus fins vers la caméra ----------
@@ -127,18 +127,20 @@ window.makeEstampe = (() => {
     let maille = carre(Q.n); const blocs = [], frustum = new THREE.Frustum(), M4 = new THREE.Matrix4(), boite = new THREE.Box3();
     const matSol = () => new THREE.ShaderMaterial({ vertexShader: SOL_V, fragmentShader: SOL_F, side: THREE.DoubleSide, uniforms: { ...U, bloc: { value: new THREE.Vector4() }, fr: { value: new THREE.Vector4(0, 0, 1, 1) }, tF: { value: vide }, fk: { value: 0 }, jupe: { value: .1 } } });
     function decouper(cam, ex, r) {
-      const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, now = performance.now(); let n = 0, fond = 0; attente.clear();
+      const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, now = passage = performance.now(); let n = 0, fond = 0; attente.clear();
       const visite = (i, j, s) => {   // coin et côté en tuiles
         if (i >= GX || j >= GY) return; const x0 = (i / GX - .5) * W, z0 = (j / GY - .5) * D, x1 = Math.min(W / 2, ((i + s) / GX - .5) * W), z1 = Math.min(D / 2, ((j + s) / GY - .5) * D); boite.min.set(x0, -.1, z0); boite.max.set(x1, 3.8 * KM * ex, z1); if (!frustum.intersectsBox(boite)) return;
         const dx = Math.max(x0 - cx, 0, cx - x1), dz = Math.max(z0 - cz, 0, cz - z1), d = Math.hypot(dx, dz, Math.max(0, cy - .4 * ex * KM)), cote = s / GX * W; if (s > 1 / 16 && d < cote * 1.55) { const m = s / 2; for (const [a, b] of [[0, 0], [m, 0], [0, m], [m, m]]) visite(i + a, j + b, m); return; }
         const b = blocs[n] || (blocs[n] = new THREE.Mesh(maille, matSol())); if (!b.parent) { b.frustumCulled = false; sc.add(b); } b.visible = true; b.geometry = maille; const u = b.material.uniforms; u.bloc.value.set(i / GX, j / GY, s / GX, s / GY); u.jupe.value = cote * .05; n++;
         const cle = Math.floor(i) + "_" + Math.floor(j), t = s <= 1 && dispo.has(cle) ? tuiles.get(cle) : null; if (s <= 1 && dispo.has(cle)) { if (t) t.vu = now; else attente.set(cle, Math.min(attente.get(cle) ?? 1e9, d)); }
-        if (t?.d) { const k = clamp((now - t.t0) / 450); if (k < 1) fond = 1; u.tF.value = t.tex; u.fr.value.copy(t.fr); u.fk.value = k; } else { u.fk.value = 0; u.tF.value = vide; }
+        if (t?.d) { const k = logiciel ? 1 : clamp((now - t.t0) / 450); if (k < 1) fond = 1; u.tF.value = t.tex; u.fr.value.copy(t.fr); u.fk.value = k; } else { u.fk.value = 0; u.tF.value = vide; }
       };
       for (let j = 0; j < GY; j += 8) for (let i = 0; i < GX; i += 8) visite(i, j, 8); for (let i = n; i < blocs.length; i++) blocs[i].visible = false; return fond;
     }
-    function demander() {   // quelques tuiles à la fois, les plus proches d'abord, les plus anciennes rendues
-      if (vols >= 3 || !attente.size) return; const l = [...attente].sort((a, b) => a[1] - b[1]).slice(0, 3 - vols); const pleines = [...tuiles.values()].filter(t => t.d).sort((a, b) => a.vu - b.vu); while (pleines.length + l.length > Q.tuiles) { const t = pleines.shift(); if (performance.now() - t.vu < 1500) return; t.tex.dispose(); tuiles.delete(t.cle); gen++; } for (const [c] of l) tuile(c);
+    function demander() {   // quelques tuiles à la fois, les plus proches d'abord ; celles qu'on ne voit plus laissent la place
+      if (vols >= 3 || !attente.size) return; const l = [...attente].sort((a, b) => a[1] - b[1]).slice(0, 3 - vols), pleines = [...tuiles.values()].filter(t => t.d).sort((a, b) => a.vu - b.vu); let libre = Q.tuiles - pleines.length - vols;
+      while (libre < l.length && pleines.length && pleines[0].vu < passage) { const t = pleines.shift(); t.tex.dispose(); tuiles.delete(t.cle); gen++; libre++; }
+      for (const [c] of l.slice(0, Math.max(0, libre))) tuile(c);
     }
 
     // ---------- Forêts et villes ----------
@@ -252,12 +254,13 @@ window.makeEstampe = (() => {
         if (piste && v.f != null && lignes.length) { placerMoto(v.f, r, ex); if (r < 9) bordure(); if (bord) { bord.forEach(m => m.visible = r < 9); bord[0].material.uniforms.foyer.value.set(cam.position.x, cam.position.z, 1e6, .62 * KM); } } else if (moto) { moto.visible = ombre.visible = false; }
         PU.L.value = 26 + .9 * r + .0052 * r * r; PU.LOIN.value = 62 + 1.7 * r; PU.NET.value = r < 4 ? 0 : r * .85; PU.fog.value.set(6 + r * 1.05, .75, .34); if (plat) PU.fog.value.x = 1e6;
       }
-      const T1 = cible(v.bouge ? Q.dpr : Math.min(Q.repos, Math.max(1, devicePixelRatio || 1) * (logiciel && !niv ? .75 : 1))); if (mainRT !== T1) { n = 0; mainRT = T1; } if (canvas.width !== T1.w || canvas.height !== T1.h) ren.setSize(T1.w, T1.h, false);
+      const brouillon = v.bouge || fond && logiciel;   // sans carte graphique, l'image fine attend que tout soit en place
+      const T1 = cible(brouillon ? Q.dpr : Math.min(Q.repos, Math.max(1, devicePixelRatio || 1) * (logiciel && !niv ? .75 : 1))); if (mainRT !== T1) { n = 0; mainRT = T1; } if (canvas.width !== T1.w || canvas.height !== T1.h) ren.setSize(T1.w, T1.h, false);
       const o = cam.view && { ...cam.view }, jx = n ? hal(n, 2) - .5 : 0, jy = n ? hal(n, 3) - .5 : 0; cam.setViewOffset(vw, vh, (o?.offsetX || 0) + jx / T1.d, (o?.offsetY || 0) + jy / T1.d, vw, vh); cam.updateMatrixWorld();
       ren.setRenderTarget(T1.s); ren.setClearColor(0, 0); ren.clear(); ren.render(sc, cam);
       PU.tCol.value = T1.s.texture; PU.tDep.value = T1.s.depthTexture; PU.tPrev.value = T1.acc[n % 2].texture; PU.k.value = 1 / (n + 1); PU.iVP.value.copy(cam.projectionMatrix).multiply(cam.matrixWorldInverse).invert(); PU.oeil.value.copy(cam.position); PU.reso.value.set(T1.w, T1.h); PU.dpr.value = T1.d; PU.trait.value = r < 200 ? 1.35 : 1.1; passe(post, T1.acc[(n + 1) % 2]);
       sortie.uniforms.t.value = T1.acc[(n + 1) % 2].texture; passe(sortie, null); ren.setRenderTarget(null); n++; if (o) cam.setViewOffset(vw, vh, o.offsetX, o.offsetY, vw, vh);
-      if (v.bouge && v.dt) { if (v.dt > 42) lent++; else lent = Math.max(0, lent - 1); if (lent > 14 && niv > 0 && !v.fixe) { qualite(niv - 1); } } return { encore: fond || vols > 0 || attente.size > 0 && tuiles.size < Q.tuiles ? 1 : 0, fini: n >= (v.bouge ? 1 : Q.poses), s };
+      if (v.bouge && v.dt) { if (v.dt > 42) lent++; else lent = Math.max(0, lent - 1); if (lent > 14 && niv > 0 && !v.fixe) { qualite(niv - 1); } } return { encore: fond, attend: vols > 0, fini: n >= (brouillon ? 1 : Q.poses), s };   // une tuile qui arrive redemande une image
     }
     function qualite(q) { niv = clamp(q, 0, 3); Q = NIV[niv]; lent = 0; vider(); maille = carre(Q.n); fairePlants(); gen++; salir(); }
     const vider = () => { for (const k in rts) { const t = rts[k]; t.s.depthTexture.dispose(); t.s.dispose(); t.acc.forEach(a => a.dispose()); } rts = {}; mainRT = null; n = 0; };
