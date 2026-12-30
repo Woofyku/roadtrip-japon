@@ -46,6 +46,7 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 | Bout en bout | `npm run test:e2e` | `tests/browser` |
 | Régression | `npm run test:regression` | `tests/browser` |
 | Performance | `npm run test:perf` | `tests/browser` |
+| Gestes au doigt | `npm run test:tactile` | `tests/browser` |
 | Tout | `npm test` | |
 
 La première fois : `npm ci`, puis `npx playwright install chromium`.

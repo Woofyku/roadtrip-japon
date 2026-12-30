@@ -13,7 +13,8 @@
     "test:smoke": "playwright test smoke",
     "test:e2e": "playwright test e2e",
     "test:regression": "playwright test regression",
-    "test:perf": "playwright test performance"
+    "test:perf": "playwright test performance",
+    "test:tactile": "playwright test tactile"
   },
   "devDependencies": { "@playwright/test": "1.63.0" }
 }

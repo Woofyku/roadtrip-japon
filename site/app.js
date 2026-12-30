@@ -130,10 +130,10 @@
     for (const d of P) if (d.st.length) { const k = d.st[d.st.length - 1]; nights.has(k) ? nights.get(k).push(d) : nights.set(k, [d]); }
     const seul = c && mode === "rouler", haut = id => ({ tige: true, objet: objet(place(id)) });   // le nom flotte au-dessus de ce qui se dresse là
     for (const [id, ds] of nights) { const on = ds.includes(c) || !!c && id === c.from, p = place(id); if (seul && !on) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { tige: true }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
-    for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), auj = d === c; if (seul && !auj) continue; put(pin("stop" + (c ? (auj ? " on" : " dim") : ""), p.name, () => auj ? MAP.goTo(p.lat, p.lon) : select(d.id), { tige: auj }), p, auj ? 90 : 40, auj ? haut(id) : {}); }
+    for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), auj = d === c; if (seul && !auj) continue; put(pin("stop" + (c ? (auj ? " on" : " dim") : ""), p.name, () => auj ? MAP.goTo(p.lat, p.lon, 6, p.name) : select(d.id), { tige: auj }), p, auj ? 90 : 40, auj ? haut(id) : {}); }
     if (c) { const N = H(c).numeros; c.acts.forEach((a, i) => { if ("lat" in a) { const n = N.get(i), e = pin("spot" + (a.ok ? " done" : ""), a.t, () => { see(i); if (narrow.matches && sheetAt === "peek") sheet("half"); versLigne(H(cur()).items.findIndex(x => x.k === "act" && x.i === i)); }, { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
     if (ideas) for (const id of Object.keys(PLACES)) if (!used.has(id)) { const p = place(id); put(pin("idea", p.name, () => idea(id)), p, 30); }
-    for (const [t, lat, lon, max] of MONTS) put(pin("mont", t, null, { tige: true }), { lat, lon }, c ? 70 : 35, { tige: true, max });   // un jour ouvert : le sommet passe avant les étapes des autres jours
+    for (const [t, lat, lon, max] of MONTS) put(pin("mont", t, () => { stopRide(); MAP.goTo(lat, lon, 26, t.split(",")[0]); }, { tige: true }), { lat, lon }, c ? 70 : 35, { tige: true, max });   // un jour ouvert : le sommet passe avant les étapes des autres jours
     if (!seul) for (const [t, ja, lat, lon, sea, max] of GEO) put(pin("geo" + (sea ? " sea" : ""), t, null, { ja }), { lat, lon }, 5, { geo: true, max: max || 0 });
     MAP.setMarks(M); dock();
   }
@@ -141,15 +141,15 @@
   const ptsOf = d => [...d.legs.flatMap(l => l.pts), ...d.st.map(s => [place(s).lat, place(s).lon]), ...d.acts.filter(a => "lat" in a).map(a => [a.lat, a.lon])];
   const view = (d, o) => MAP.fit(ptsOf(d), { zoom: d.legs.length ? 1.2 : 1.5, az: "beau", cles: cles(d), ...o });
   function overview(ms) { const pts = P.flatMap(d => d.legs.flatMap(l => l.pts)); MAP.fit(pts.length ? pts : [[34.3, 135.2], [36.4, 139.9]], { zoom: 1.08, pol: innerWidth < innerHeight ? .55 : 1, ms }); }
-  const reframe = () => { const d = cur(); d ? view(d) : overview(); };
-  function see(i) { stopRide(); const a = cur()?.acts[i]; if (a) { MAP.goTo(a.lat, a.lon, 5); light(a.t); } }
+  const reframe = () => { if (MAP.view.autour) return; const d = cur(); d ? view(d) : overview(); };
+  function see(i) { stopRide(); const a = cur()?.acts[i]; if (a) { MAP.goTo(a.lat, a.lon, 5, a.t); light(a.t); } }
   const light = t => { for (const e of document.querySelectorAll(".pin.spot")) e.classList.toggle("lit", e.getAttribute("aria-label") === t); for (const e of document.querySelectorAll(".plan .act")) e.classList.toggle("vu", e.dataset.nom === t); };   // le numéro sur la carte et sa ligne dans le plan
   function idea(id) {   // propose de l'ajouter au jour ouvert, sinon au jour dont la route passe le plus près
     const p = place(id); let best = cur(), d0 = 1e9; if (!best) for (const d of P) for (const q of d.legs.flatMap(l => l.pts).filter((_, i) => !(i % 6))) { const h = C.hav(q, [p.lat, p.lon]); if (h < d0) { d0 = h; best = d; } }
-    MAP.goTo(p.lat, p.lon, 14); banner(p.name, p.info, best && st.ready ? `Ajouter au jour ${best.n}` : "", () => { endPick(); change(() => { const d = st.S.days[best.id], s = d.stops.filter(place); d.stops = s.length > 1 || best.from !== s[0] ? [...s.slice(0, -1), id, ...s.slice(-1)] : [...s, id]; }); select(best.id); });
+    MAP.goTo(p.lat, p.lon, 14, p.name); banner(p.name, p.info, best && st.ready ? `Ajouter au jour ${best.n}` : "", () => { endPick(); change(() => { const d = st.S.days[best.id], s = d.stops.filter(place); d.stops = s.length > 1 || best.from !== s[0] ? [...s.slice(0, -1), id, ...s.slice(-1)] : [...s, id]; }); select(best.id); });
   }
   function banner(t, s, act, f) { const b = $("pick"), k = b.querySelector(".btn"); b.querySelector("b").textContent = t; b.querySelector("span").textContent = s; k.hidden = !act; k.textContent = act; k.onclick = f || null; b.hidden = false; layout(); }
-  function pickOn(name, cb) { picking = cb; $("stage").classList.add("pick"); if (narrow.matches) sheet("peek"); banner(name, "Touche la carte pour choisir l'endroit"); }
+  function pickOn(name, cb) { MAP.lacher(); picking = cb; $("stage").classList.add("pick"); if (narrow.matches) sheet("peek"); banner(name, "Touche la carte pour choisir l'endroit"); }
   function endPick() { if (picking && narrow.matches) sheet("half"); picking = null; $("stage").classList.remove("pick"); $("pick").hidden = true; }
   MAP.onClick((lat, lon) => { if (!picking) return; const f = picking; endPick(); f(+lat.toFixed(5), +lon.toFixed(5)); });
   const newPlace = name => pickOn(name || "Nouvelle étape", (lat, lon) => { const id = "x" + uid(); change(() => { st.S.places[id] = { name: name || "Nouvelle étape", lat, lon }; D().stops = [...cur().st, id]; }); reframe(); });
@@ -204,7 +204,7 @@
     const A = $("app"), tel = narrow.matches, m = mode, bande = m === "voyage" && open || tel && m === "voyage" ? $("panel").offsetHeight : 0, dockH = m === "voyage" ? 0 : haut("dock"), feuille = innerWidth <= 1180 ? 352 : 392, r = m === "jour" && open && !tel ? feuille + 40 : tel ? 12 : 24, pied = tel ? (m === "voyage" ? bande : m === "jour" ? heights()[sheetAt] : dockH + 12) + 8 : m === "voyage" ? bande + 16 : dockH ? dockH + 40 : 24;
     A.style.setProperty("--droite", r + "px"); A.style.setProperty("--pied", pied + "px"); A.style.setProperty("--bande", bande + "px");
     const p = tel ? { voyage: { l: 20, r: 20, t: 176, b: bande + 112 }, jour: { l: 16, r: 16, t: 64, b: heights()[sheetAt] + 104 }, rouler: { l: 0, r: 0, t: 120, b: dockH + 28 + $("bas").offsetHeight } }[m] : { voyage: { l: 48, r: 48, t: 148, b: bande + 8 }, jour: { l: 32, r: r + 8, t: 104, b: pied }, rouler: { l: 0, r: 0, t: 0, b: dockH + 24 } }[m];
-    const rects = ["panel", "open", "dock", "cadran", "scale", "vues", "marque", "retour", "modes", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const q = e.getBoundingClientRect(), b = $("bas"), z = b.getBoundingClientRect(), [dx, dy] = tel || !b.contains(e) ? [0, 0] : [innerWidth - r - z.right, innerHeight - pied - z.bottom]; return [q.left + dx, q.top + dy, q.right + dx, q.bottom + dy].map(Math.round); }).filter(r => r[2] > r[0]);
+    const rects = ["panel", "open", "dock", "cadran", "scale", "autour", "vues", "marque", "retour", "modes", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const q = e.getBoundingClientRect(), b = $("bas"), z = b.getBoundingClientRect(), [dx, dy] = tel || !b.contains(e) ? [0, 0] : [innerWidth - r - z.right, innerHeight - pied - z.bottom]; return [q.left + dx, q.top + dy, q.right + dx, q.bottom + dy].map(Math.round); }).filter(r => r[2] > r[0]);
     const k = JSON.stringify([p, rects]); if (now || k !== pads) { pads = k; MAP.setPad(p, now, rects); }
   }
   function fold(o) { open = o; $("panel").classList.toggle("shut", !o); $("panel").inert = !o && !narrow.matches; $("open").hidden = o || mode === "rouler"; layout(); reframe(); (o ? (sel ? $("fold") : $("plier")) : $("open"))?.focus({ preventScroll: true }); }
@@ -233,11 +233,11 @@
   $("days").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) select(r.dataset.id); });
   { const montre = e => { const id = e.target.closest(".row")?.dataset.id || null; MAP.hover(id); fil(P.find(d => d.id === id)); }, rien = () => { MAP.hover(null); fil(); }; $("days").addEventListener("pointerover", montre); $("days").addEventListener("focusin", montre); $("days").addEventListener("pointerleave", rien); $("days").addEventListener("focusout", rien); }
   $("days").addEventListener("wheel", e => { const d = $("days"); if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && d.scrollWidth > d.clientWidth) { e.preventDefault(); d.scrollLeft -= e.deltaY; } }, { passive: false });
-  const versLigne = i => $("l-" + i)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const versLigne = i => { const l = $("l-" + i)?.getBoundingClientRect(), j = $("day"), r = j.getBoundingClientRect(); if (l) j.scrollTo({ top: j.scrollTop + l.top - r.top - (j.clientHeight - l.height) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };   // seul le programme défile : scrollIntoView remontait toute la page sur téléphone
   { const montre = e => { const r = e.target.closest(".plan .act"); if (r) light(r.dataset.nom); }; $("day").addEventListener("pointerover", e => e.pointerType === "mouse" && montre(e)); $("day").addEventListener("focusin", montre); $("day").addEventListener("pointerleave", e => e.pointerType === "mouse" && light(null)); }
   $("day").addEventListener("click", e => {
     const v = e.target.closest("[data-vers]"); if (v) return versLigne(v.dataset.vers); const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
-    if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);
+    if (narrow.matches && sheetAt === "full" && ("go" in q || "see" in q)) sheet("half"); if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7, p.name); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);
   });
   $("day").addEventListener("input", e => {
     const t = e.target, q = t.dataset; if (!D()) return; if (t.id === "f-stop") return suggest(t.value); if (t.id === "f-act") return hot();
@@ -256,7 +256,11 @@
   $("modes").onclick = e => { const b = e.target.closest("button"); if (b) aller(b.dataset.mode); }; $("vues").onclick = e => { const b = e.target.closest("button"); if (b) setVue(b.dataset.vue); }; $("retour").onclick = () => mode === "rouler" && sel ? aller("jour") : home();
   $("mod").onclick = () => { $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); templates(); }; $("add").onclick = () => insert(P.length); $("undo").onclick = undo; $("toast").lastElementChild.onclick = undo;
   $("open").onclick = () => fold(true); $("plier").onclick = () => fold(false); $("pickx").onclick = endPick;
-  function setFlat(f) { stopRide(); MAP.setFlat(f); $("flat").setAttribute("aria-pressed", f); mode === "rouler" ? MAP.follow() : reframe(); try { store0?.setItem("roadtrip-vue", f ? "2" : "3"); } catch (e) { /* préférence non gardée */ } }
+  function setFlat(f) { stopRide(); MAP.setFlat(f); $("flat").setAttribute("aria-pressed", f); $("app").toggleAttribute("data-plat", f); mode === "rouler" ? MAP.follow() : reframe(); try { store0?.setItem("roadtrip-vue", f ? "2" : "3"); } catch (e) { /* préférence non gardée */ } }
+  // Tourner autour d'un point : le lieu touché, ou le milieu de l'écran. L'aide disparaît après le premier essai réussi.
+  let appris = false; try { appris = !!store0?.getItem("roadtrip-tour"); } catch (e) { /* aide montrée à chaque visite */ }
+  function pivot(c) { const b = $("autour"), aide = c && !appris; b.setAttribute("aria-pressed", !!c); b.innerHTML = icon("rotate-3d") + (c ? `<span><b>${esc(c.nom)}</b>${aide ? "<small>Glisse pour tourner autour</small>" : ""}</span>` + icon("x") : "<b>Tourner autour</b>"); b.setAttribute("aria-label", c ? `Arrêter de tourner autour : ${c.nom}` : "Tourner autour du point au centre"); b.title = c ? "Arrêter de tourner autour" : ""; layout(); }
+  MAP.onAutour(pivot); $("autour").onclick = () => { if (MAP.view.autour) return MAP.lacher(); stopRide(); MAP.tournerIci(); }; $("stage").addEventListener("pointerup", () => { if (appris || !MAP.view.autour) return; appris = true; try { store0?.setItem("roadtrip-tour", "1"); } catch (e) { /* aide montrée à chaque visite */ } });
   $("flat").onclick = () => setFlat($("flat").getAttribute("aria-pressed") !== "true"); $("all").onclick = () => { stopRide(); sel || mode !== "voyage" ? home() : overview(); }; $("compass").onclick = () => { stopRide(); MAP.north(); };
   $("zi").onclick = () => MAP.zoom(.6); $("zo").onclick = () => MAP.zoom(1.65); $("ideas").onclick = () => { ideas = !ideas; $("ideas").setAttribute("aria-pressed", ideas); if (!picking) $("pick").hidden = true; drawMap(); };
   $("ride").onclick = ride; $("speed").onclick = () => { speed = { 1: 2, 2: 4, 4: 1 }[speed]; $("speed").textContent = "× " + speed; if (riding) { stopRide(); ride(); } };
@@ -274,8 +278,8 @@
 
   // ---------- Démarrage ----------
   for (const [i, n, t] of [["more", "ellipsis"], ["retour", "chevron-left"], ["plier", "arrow-down"], ["open", "panel-left-open", "Programme"], ["zi", "plus"], ["zo", "minus"], ["flat", "layers"], ["all", "maximize"], ["ideas", "lightbulb"], ["pickx", "x"], ["add", "plus", "Ajouter un jour"], ["undo", "undo-2", "Annuler la dernière modification"], ["mod", "calendar", "Repartir d'un modèle"]]) $(i).innerHTML = icon(n) + (t ? esc(t) : "");
-  for (const b of document.querySelectorAll("#ctl button")) b.title = b.getAttribute("aria-label"); mark(); setMode("voyage"); setVue("moto", false); relayout(); MAP.setReperes(REPERES.map(([type, lat, lon, ry]) => ({ type, lat, lon, ry }))); document.fonts?.addEventListener("loadingdone", () => { MAP.mesurer(); layout(); });
-  let f2 = false; try { f2 = store0?.getItem("roadtrip-vue") === "2"; } catch (e) { /* 3D par défaut */ } if (f2) { MAP.setFlat(true); $("flat").setAttribute("aria-pressed", true); }
+  for (const b of document.querySelectorAll("#ctl button")) b.title = b.getAttribute("aria-label"); mark(); pivot(null); setMode("voyage"); setVue("moto", false); relayout(); MAP.setReperes(REPERES.map(([type, lat, lon, ry]) => ({ type, lat, lon, ry }))); document.fonts?.addEventListener("loadingdone", () => { MAP.mesurer(); layout(); });
+  let f2 = false; try { f2 = store0?.getItem("roadtrip-vue") === "2"; } catch (e) { /* 3D par défaut */ } if (f2) { MAP.setFlat(true); $("flat").setAttribute("aria-pressed", true); $("app").toggleAttribute("data-plat", true); }
   async function boot() {
     const local = () => { st.goLocal(); say("Modifications gardées dans ce navigateur seulement"); }; if (!window.claude?.use) return local();
     const slow = setTimeout(() => { if (!st.ready) say("Le programme met du temps à répondre. La carte reste utilisable en attendant."); }, 10000), db = await window.claude.use("db"); if (!db) { clearTimeout(slow); return local(); } st.connect(db);

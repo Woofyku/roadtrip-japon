@@ -8,6 +8,7 @@
 <main id="app" data-mode="voyage">
  <section id="stage" tabindex="0" role="application" aria-label="Carte du trajet. Flèches pour se déplacer, plus et moins pour zoomer, N pour remettre le nord en haut.">
   <canvas id="gl"></canvas><div id="over"></div><div id="pins"></div>
+  <div id="cible" hidden aria-hidden="true"></div>
   <div id="puck" hidden aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14"/><path d="M18 9.500 24 24l-6-3.500L12 24z"/></svg></div>
   <div id="load">Préparation de la carte<i></i></div>
  </section>
@@ -33,6 +34,7 @@
  <div id="bas">
   <div id="vues" class="papier seg" role="group" aria-label="Point de vue"><button data-vue="moto">Derrière la moto</button><button data-vue="large">Vue large</button><button data-vue="carte">Carte</button></div>
   <div id="repere">
+   <button id="autour" class="papier" aria-pressed="false"></button>
    <div id="scale" aria-hidden="true"><i></i><span></span></div>
    <div id="cadran" class="papier"><canvas id="mini" role="img" aria-label="Mini-carte : cliquer pour s'y déplacer"></canvas>
     <nav id="ctl" aria-label="Commandes de la carte">
