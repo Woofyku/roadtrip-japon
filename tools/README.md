@@ -6,4 +6,4 @@
 - `python3 legs.py` : tracés routiers (`legs.js`) par OSRM, à partir des lieux et points de passage de `legs_src.py`
 - `python3 check_legs.py` : repère les allers-retours suspects dans les tracés
 
-Tests (Playwright) : `python3 -m http.server 8123 -d site` depuis la racine, puis `node tests/edition.js` et `node tests/captures.js`.
+Les tests sont décrits dans le `README.md` à la racine.

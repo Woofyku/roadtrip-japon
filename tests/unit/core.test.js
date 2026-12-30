@@ -64,3 +64,6 @@ test("lien Google Maps du jour", () => {
   assert.equal(u.origin, "https://www.google.com"); assert.equal(u.searchParams.get("destination"), "36.237,137.9695"); assert.equal(u.searchParams.get("waypoints"), "36.1035,138.196");
   assert.equal(C.mapsUrl({ legs: [], st: [] }, place), "");
 });
+test("tracés assez fins pour être suivis de près", () => {   // un tracé trop simplifié coupe les virages, donc raccourcit la route
+  for (const [k, l] of Object.entries(LEGS)) if (!l.f && !l.e) { const r = C.track(C.decode(l.p)).len / l.km; assert.ok(r > .97 && r < 1.03, `${k} : ${(r * 100).toFixed(1)} % de la longueur réelle`); }
+});

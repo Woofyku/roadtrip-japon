@@ -20,7 +20,7 @@ test("lien Google Maps : une coordonnée ne peut pas injecter de paramètre", ()
   const P = C.plan({ a: { pos: 1, stops: ["x", "y"] } }, place, C.router(LEGS, place)); assert.equal(C.mapsUrl(P[0], place), "https://www.google.com/maps/search/?api=1&query=35.1,139");
 });
 
-const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
+const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js", "style.css"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
 test("code du site : ni eval, ni document.write, ni gestionnaire en ligne", () => { for (const [f, s] of ours) { assert.doesNotMatch(s, /\beval\s*\(|new Function|document\.write|javascript:/, f); if (f === "index.html") assert.doesNotMatch(s, /\son[a-z]+=/i); } });
 test("code du site : seules des adresses prévues", () => { const ok = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.google\.com|www\.openstreetmap\.org|x\.com)$|^http:\/\/www\.w3\.org$/; for (const [f, s] of ours) for (const m of s.match(/https?:\/\/[\w.-]+/g) || []) assert.match(m, ok, f); });
 test("bibliothèque 3D : fichiers d'origine, non modifiés", () => {

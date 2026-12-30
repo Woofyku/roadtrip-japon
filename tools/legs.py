@@ -35,7 +35,7 @@ for k,v in L.items():
         r=json.load(open(f))['routes'][0];g=[(y,x) for x,y in r['geometry']['coordinates']]
         d=sum(hav(p,q) for p,q in zip(pts,pts[1:]))
         print(k,round(r['distance']/1000),'km',round(r['duration']/60),'min','ratio %.2f'%(r['distance']/1000/d),len(g))
-        out[k]=dict(km=round(r['distance']/1000),min=round(r['duration']/60),p=enc(dp(g,.0009)))
+        out[k]=dict(km=round(r['distance']/1000),min=round(r['duration']/60),p=enc(dp(g,.00006)))
     else:
         km=sum(hav(p,q) for p,q in zip(pts,pts[1:]))*1.25;out[k]=dict(km=round(km),min=round(km/42*60),e=1,p=enc(pts))
 hdr="// Tronçons de route entre lieux. km, min (estimation voiture), p = tracé (polyline5), f = ferry, e = tracé simplifié.\n"

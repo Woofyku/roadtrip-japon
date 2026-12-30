@@ -2,149 +2,53 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roadtrip moto Japon</title>
-<meta name="claude:search" content="Planificateur de roadtrip à moto entre Tokyo et Osaka, sur une carte du Japon en relief 3D ou à plat. On y suit la route jour par jour, on modifie les étapes, les activités, les nuits et les notes, et on rejoue le trajet avec son profil d'altitude. Carte satellite stylisée avec panneaux bleus de route nationale. Itinéraire, carnet de route, trip planner.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1722);--ink:light-dark(#10202f,#eaf1f7);--soft:light-dark(#53636f,#a4b4c1);--line:light-dark(#dbe3e8,#263645);--field:light-dark(#f1f5f7,#182635);--sign:#0b4da2;--signd:#083a7c;--hot:light-dark(#d5301b,#ff6a4d);--sel:light-dark(#e9f1fb,#14283f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS 1p","Hiragino Sans","Segoe UI",sans-serif;overflow:hidden}
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;padding:0}
-button:disabled{opacity:.35;cursor:default}
-:focus-visible{outline:3px solid #ffb400;outline-offset:1px}
-[hidden]{display:none!important}
-#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 420px}
-#stage{position:relative;overflow:hidden;background:#34709a;touch-action:none}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%}
-#over{touch-action:none;cursor:grab}
-#stage.pick #over{cursor:crosshair}
-#pins{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.pin{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;display:flex;align-items:center;gap:5px;white-space:nowrap}
-.pin b{font-weight:700;font-size:14px;color:#10202f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff,0 0 7px #fff}
-.pin.spot i{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #d5301b;color:#d5301b;font:800 13px/16px "M PLUS 1p",sans-serif;text-align:center}
-.pin.idea i{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #53636f}
-.pin.idea b{font-size:13px;font-weight:500}
-.pin.spot.on i{background:#d5301b;color:#fff}
-.shield{flex:none;position:relative;display:inline-grid;place-items:center;width:34px;height:32px;color:#fff;font-weight:800;font-size:15px;line-height:1;padding-bottom:5px}
-.shield svg{position:absolute;inset:0;width:100%;height:100%}
-.shield span{position:relative}
-.pin .shield{width:30px;height:28px;font-size:13px}
-.pin.dim{opacity:.62}
-#bike{position:absolute;left:0;top:0;pointer-events:none;width:58px;height:58px}
-.tools{position:absolute;display:flex;gap:8px}
-#tl{left:14px;top:14px;flex-wrap:wrap;right:70px}
-#tr{right:14px;top:14px;flex-direction:column}
-.tool{height:44px;min-width:44px;padding:0 14px;border-radius:8px;background:#fff;color:#10202f;font-weight:700;font-size:15px;box-shadow:0 1px 5px #0a234055}
-.tool.sq{padding:0;font-size:21px;font-weight:500}
-.seg{display:flex;border-radius:8px;overflow:hidden;box-shadow:0 1px 5px #0a234055}
-.seg .tool{border-radius:0;box-shadow:none}
-.tool[aria-pressed=true]{background:var(--sign);color:#fff}
-#ride{background:#d5301b;color:#fff}
-#prof{position:absolute;left:14px;right:14px;bottom:14px;background:#fffffff2;color:#10202f;border-radius:10px;padding:10px 14px 8px;box-shadow:0 1px 6px #0a234055;max-width:760px;margin:auto}
-#prof p{margin:0;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px}
-#prof p b{font-size:15px}#prof p span{color:#53636f}
-#prof svg{display:block;width:100%;height:58px;cursor:ew-resize;touch-action:none}
-#load,#pick{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--sign);color:#fff;border-radius:10px;padding:16px 22px;text-align:center;font-weight:700;width:max-content;max-width:86%}
-#load i{display:block;height:6px;border-radius:3px;background:#ffffff40;margin-top:10px;overflow:hidden}
-#load i::after{content:"";display:block;height:100%;width:calc(var(--p,0)*100%);background:#fff}
-#pick{top:80px;transform:translate(-50%,0)}#pick button{text-decoration:underline;margin-left:12px;min-height:32px}
-#credit{position:absolute;right:8px;bottom:2px;font-size:13px;color:#fff;opacity:.85;display:none}
-#panel{overflow-y:auto;overscroll-behavior:contain;background:var(--bg);display:flex;flex-direction:column}
-#head{background:var(--sign);color:#fff;padding:18px 18px 14px}
-#head input{background:none;border:0;border-bottom:2px solid transparent;color:#fff;border-radius:0}
-#title{width:100%;font-weight:800;font-size:27px;line-height:1.15;padding:0;margin:0}
-#head input:hover,#head input:focus{border-bottom-color:#ffffff90}
-.fig{display:flex;gap:22px;margin:12px 0 10px}
-.fig div{font-size:14px;line-height:1.25}.fig b{display:block;font-size:25px;font-weight:800;line-height:1.1}
-#dep{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px}
-#start{color-scheme:dark;font-weight:700;height:36px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.bar button{height:40px;padding:0 13px;border-radius:7px;background:var(--signd);font-weight:700;font-size:14px}
-#tpl{background:var(--field);padding:14px 18px;border-bottom:1px solid var(--line)}
-#tpl p{margin:0 0 10px;font-size:15px}
-.opt{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:9px;padding:10px 13px;margin-top:8px}
-.opt:hover{border-color:var(--sign)}.opt b{display:block}.opt span{font-size:14px;color:var(--soft)}
-#msg{margin:0;padding:9px 18px;background:light-dark(#fff3cf,#3b2f0d);font-size:14px}
-#days{list-style:none;margin:0;padding:0;flex:1}
-.day{border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 18px;min-height:64px}
-.row:hover{background:var(--field)}
-.row b{display:block;font-weight:700;line-height:1.3}.row small{display:block;font-size:14px;color:var(--soft);line-height:1.35}
-.row em{font-style:normal;font-size:14px;font-weight:700;text-align:right;white-space:nowrap;line-height:1.35}
-.row em small{font-weight:400}
-.day.on{background:var(--sel)}.day.on .row:hover{background:none}
-.ed{padding:2px 18px 18px}
-.ed h3{font-size:14px;font-weight:700;color:var(--soft);margin:16px 0 6px}
-.in{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:7px;min-height:44px;padding:8px 11px}
-textarea.in{display:block;resize:vertical;min-height:76px}
-.stops{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.chip{display:flex;align-items:center;background:var(--sign);color:#fff;border-radius:7px;font-weight:700;font-size:15px;min-height:40px;padding-left:12px}
-.chip button{width:36px;height:40px;font-size:18px}.chip button.mv{width:28px}
-.from{font-size:15px;color:var(--soft)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px;position:relative}
-.btn{min-height:44px;padding:0 14px;border-radius:7px;background:var(--field);border:1.5px solid var(--line);font-weight:700;font-size:15px}
-.btn:hover{border-color:var(--sign)}
-.sug{position:absolute;z-index:5;left:0;right:0;top:48px;background:var(--bg);border:1.5px solid var(--sign);border-radius:8px;max-height:280px;overflow:auto;box-shadow:0 8px 22px #0a234044}
-.sug button{display:block;width:100%;text-align:left;padding:8px 12px;min-height:44px}
-.sug button:hover,.sug button:focus{background:var(--sel)}.sug b{display:block;line-height:1.3}.sug span{font-size:14px;color:var(--soft)}
-.act{display:grid;grid-template-columns:30px minmax(0,1fr) 40px;gap:4px;align-items:start;padding:5px 0;border-top:1px solid var(--line)}
-.act input[type=checkbox]{width:21px;height:21px;margin:10px 0 0;accent-color:var(--sign)}
-.act input.t,.act textarea.d{width:100%;border:0;background:none;padding:6px 4px 0;font-weight:700}
-.act textarea.d{font-weight:400;font-size:15px;color:var(--soft);padding:0 4px 4px;display:block;resize:none;overflow:hidden;line-height:1.4;field-sizing:content}
-.act.ok .t{text-decoration:line-through;opacity:.6}
-.act .x{height:40px;font-size:19px;color:var(--soft)}
-.act .loc{color:var(--hot);font-weight:700;font-size:14px;min-height:30px;padding:0 4px;text-align:left}
-.acts{margin-top:2px}
-.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:7px;background:var(--sign);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
-.del{color:var(--hot)}
-#src{padding:14px 18px 26px;font-size:13px;color:var(--soft);margin:0}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#10202f;color:#fff;border-radius:9px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;z-index:20;max-width:92vw;font-size:15px;min-height:48px}
-#toast button{font-weight:700;color:#8fc4ff;min-height:40px;padding:0 10px}
-@media(max-width:860px){
- #app{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}
- #prof{bottom:8px;left:8px;right:8px;padding:6px 11px 4px}#prof svg{height:36px}
- #tl{left:8px;top:8px;gap:6px}#tr{right:8px;top:8px;gap:6px}.tool{height:40px;min-width:40px;padding:0 11px;font-size:14px}
- #tr .rot{display:none}
- #title{font-size:23px}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<div id="app">
- <section id="stage" aria-label="Carte du trajet">
-  <div id="load">Chargement du relief du Japon<i></i></div>
+<meta name="claude:search" content="Planificateur de roadtrip à moto entre Tokyo et Osaka, sur une carte topographique claire du Japon en relief 3D ou à plat. On suit la route jour par jour avec boussole, échelle et mini-carte, on rejoue le trajet derrière la moto avec son profil d'altitude, et on modifie étapes, activités, nuits et notes dans un panneau flottant. Itinéraire, carnet de route, trip planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="app">
+ <section id="stage" tabindex="0" role="application" aria-label="Carte du trajet. Flèches pour se déplacer, plus et moins pour zoomer, N pour remettre le nord en haut.">
   <canvas id="gl"></canvas><canvas id="over"></canvas><div id="pins"></div>
-  <svg id="bike" viewBox="0 0 58 58" hidden aria-hidden="true"><circle cx="29" cy="24" r="22" fill="#d5301b" stroke="#fff" stroke-width="3"/><path d="M23 44l6 11 6-11z" fill="#d5301b"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="19.500" cy="29" r="5"/><circle cx="38.500" cy="29" r="5"/><path d="M19.500 29l6-7h8l5 7M33.500 22l-2-5h-3.500M25.500 22l-5-2M25 29h7l2-6"/></g></svg>
-  <div class="tools" id="tl">
-   <div class="seg" role="group" aria-label="Vue"><button class="tool" id="v3">3D</button><button class="tool" id="v2">Carte</button></div>
-   <button class="tool" id="all">Tout le trajet</button>
-   <button class="tool" id="ride">Rouler</button>
-   <button class="tool" id="ideas" aria-pressed="false">Idées</button>
-  </div>
-  <div class="tools" id="tr">
-   <button class="tool sq" id="zi" aria-label="Zoomer">+</button><button class="tool sq" id="zo" aria-label="Dézoomer">−</button>
-   <button class="tool sq rot" id="rl" aria-label="Tourner à gauche">↺</button><button class="tool sq rot" id="rr" aria-label="Tourner à droite">↻</button>
-  </div>
-  <div id="pick" hidden><span></span><button id="pickx">Annuler</button></div>
-  <div id="prof" hidden><p></p><svg role="img" aria-label="Profil d'altitude"></svg></div>
+  <div id="puck" hidden aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14"/><path d="M18 9.500 24 24l-6-3.500L12 24z"/></svg></div>
+  <div id="load">Chargement du relief<i></i></div>
  </section>
+
  <aside id="panel" aria-label="Programme">
-  <header id="head">
-   <input id="title" aria-label="Titre du voyage" value="Roadtrip moto Japon">
-   <div class="fig" id="fig"></div>
-   <div id="dep"><label for="start">Départ le</label><input type="date" id="start"></div>
-   <div class="bar"><button id="undo" disabled>Annuler</button><button id="add">Ajouter un jour</button><button id="mod" aria-expanded="false">Modèles</button></div>
-  </header>
-  <p id="msg" role="status">Chargement du programme…</p>
-  <div id="tpl" hidden></div>
-  <ol id="days"></ol>
-  <p id="src">Relief : Terrain Tiles (AWS Open Data). <span id="srcroad"></span> Les temps sont estimés hors pauses : compte un tiers de plus en montagne.</p>
+  <button id="grip" aria-label="Agrandir ou réduire le programme"><i></i></button>
+  <div id="home">
+   <header id="head">
+    <div class="top"><input id="title" aria-label="Titre du voyage" value="Roadtrip moto Japon" maxlength="120"><button class="ib" id="more" aria-label="Options du voyage" aria-expanded="false" aria-controls="menu"></button><button class="ib" id="fold" aria-label="Replier le programme"></button></div>
+    <p id="sum"></p>
+    <div id="menu" hidden><label for="start">Départ<input type="date" id="start"></label><button id="add"></button><button id="undo" disabled></button><button id="mod"></button></div>
+   </header>
+   <div id="tpl" hidden></div>
+   <ol id="days"></ol>
+   <p id="src">Relief Terrain Tiles, AWS Open Data. <span id="srcroad"></span> Temps en voiture et sans pause : compte un tiers de plus en montagne.</p>
+  </div>
+  <div id="day" hidden></div>
+  <p id="msg" role="status">Chargement du programme</p>
  </aside>
-</div>
+ <button id="open" class="float" hidden></button>
+
+ <nav id="ctl" aria-label="Commandes de la carte">
+  <button class="float ib" id="compass" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 3.500 15 12H9z"/><path class="s" d="M12 20.500 9 12h6z"/></svg></button>
+  <div class="float grp"><button class="ib" id="zi" aria-label="Zoomer"></button><button class="ib" id="zo" aria-label="Dézoomer"></button></div>
+  <button class="float ib" id="flat" aria-pressed="false" aria-label="Carte à plat"></button>
+  <button class="float ib" id="all" aria-label="Voir tout le trajet"></button>
+  <button class="float ib" id="ideas" aria-pressed="false" aria-label="Montrer d'autres lieux"></button>
+ </nav>
+
+ <div id="dock" class="float" hidden>
+  <button id="ride" aria-label="Rouler"></button>
+  <div id="where"><b></b><span></span></div>
+  <button id="speed" aria-label="Vitesse de lecture">1×</button>
+  <svg id="prof" role="slider" tabindex="0" aria-label="Position sur la route" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></svg>
+ </div>
+
+ <div id="where-am-i"><canvas id="mini" role="img" aria-label="Mini-carte : cliquer pour s'y déplacer"></canvas><div id="scale"><i></i><span></span></div></div>
+ <div id="pick" class="float" hidden><p><b></b><span></span></p><button class="btn pri"></button><button class="ib" id="pickx" aria-label="Fermer"></button></div>
+</main>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <script src="three.min.js"></script><script src="OrbitControls.js"></script>
 <script src="terrain.js"></script><script src="legs.js"></script><script src="data.js"></script>
-<script src="map.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="store.js"></script><script src="icons.js"></script><script src="map.js"></script><script src="app.js"></script>
 </body></html>

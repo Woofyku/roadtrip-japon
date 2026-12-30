@@ -28,7 +28,7 @@ for name,lo,la,rad,tol in [('Motosu',138.585,35.464,30,2.5),('Shoji',138.611,35.
 lake=nd.binary_dilation(lake,iterations=1)
 np.save("lake.npy",lake);np.save("sea.npy",sea)
 # relief colours
-stops=[(0,(214,222,190)),(120,(190,207,160)),(500,(142,172,124)),(1100,(105,140,104)),(1800,(134,140,112)),(2300,(176,168,150)),(2700,(226,224,220)),(3200,(255,255,255))]
+stops=[(0,(240,240,234)),(150,(234,235,226)),(600,(222,225,213)),(1200,(210,212,200)),(1900,(206,204,194)),(2400,(222,220,214)),(2800,(246,246,244)),(3300,(255,255,255))]
 xs=[s[0] for s in stops]
 rgb=np.stack([np.interp(H,xs,[s[1][c] for s in stops]) for c in range(3)],-1).astype(np.float32)
 px=125.0
@@ -39,17 +39,17 @@ def shade(az,alt,zf):
     nx,ny,nz=-gx*zf,-gy*zf,np.ones_like(gx);l=np.sqrt(nx*nx+ny*ny+1)
     return (nx*math.sin(a)*math.cos(e)-ny*math.cos(a)*math.cos(e)+nz*math.sin(e))/l
 sh=.7*shade(315,42,2.0)+.3*shade(20,50,1.6)
-f=np.clip(.52+.72*sh,.42,1.22)[...,None]
+f=np.clip(.68+.44*sh,.6,1.06)[...,None]
 rgb*=f
 deep=np.clip(-nd.gaussian_filter(H,3)/2500,0,1)[...,None]**.55
-seac=np.array([150,200,214])*(1-deep)+np.array([52,112,152])*deep
+seac=np.array([214,225,229])*(1-deep)+np.array([190,206,214])*deep
 rgb=np.where(sea[...,None],seac,rgb)
-rgb=np.where(lake[...,None]&~sea[...,None],np.array([74,140,176]),rgb)
+rgb=np.where(lake[...,None]&~sea[...,None],np.array([178,200,211]),rgb)
 # coast line: soft white edge
-edge=nd.gaussian_filter(sea.astype(np.float32),1.2);e=np.clip(1-abs(edge-.35)*4,0,1)[...,None]*.45*sea[...,None]
-rgb=rgb*(1-e)+255*e
-yy,xx=np.mgrid[0:h,0:w];ed=np.clip(np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))/170,0,1)[...,None];ed=ed*ed*(3-2*ed)
-rgb=rgb*ed+np.array([52,112,154])*(1-ed)
+edge=nd.gaussian_filter(sea.astype(np.float32),1.2);e=np.clip(1-abs(edge-.35)*4,0,1)[...,None]*.8*sea[...,None]
+rgb=rgb*(1-e)+np.array([150,168,178])*e
+yy,xx=np.mgrid[0:h,0:w];ed=np.clip(np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))/220,0,1)[...,None];ed=ed*ed*(3-2*ed)
+rgb=rgb*ed+np.array([200,213,219])*(1-ed)
 im=Image.fromarray(np.clip(rgb,0,255).astype(np.uint8)).resize((4096,round(h*4096/w)),Image.LANCZOS)
 im.save("../site/relief.jpg",quality=84,progressive=True,optimize=True)
 im.resize((1400,1066)).save("prev.png")
