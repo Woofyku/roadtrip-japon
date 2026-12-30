@@ -1,0 +1,8 @@
+__pycache__/
+*.npy
+/tools/tiles/
+/tools/osrm/
+/tools/prev.png
+/tests/captures/
+node_modules/
+.env*
