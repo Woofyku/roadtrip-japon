@@ -16,7 +16,7 @@
   const conseil = C.conseils(TEMPLATES, INFOS, FORTS), soleil = (d, k = 0) => { const p = place(d.st[d.st.length - 1]) || place(d.from) || place("tokyo"); return C.soleil(p.lat, p.lon, C.dateAt(st.S.meta.start, d.n - 1 + k)); };
   const horaires = new WeakMap(), H = d => { if (!horaires.has(d)) horaires.set(d, C.horaire(d, place, conseil, soleil(d))); return horaires.get(d); };
   const panneau = n => `<span class="panneau" aria-hidden="true"><svg viewBox="0 0 48 44"><path d="M9 2h30c5 0 8 5 5.5 9.3L30 37.5c-2.7 4.7-9.3 4.7-12 0L3.5 11.3C1 7 4 2 9 2z"/></svg>${n}</span>`, numero = n => `<span class="num" aria-hidden="true">${n}</span>`;
-  const image = (k, large) => k ? large && GRANDES.includes(k) ? `<img src="grandes/${k}.webp" alt="" loading="lazy" decoding="async" width="640" height="320">` : `<img src="estampes/${k}.webp" alt="" loading="lazy" decoding="async" width="264" height="264">` : `<span class="vide"></span>`;
+  const PH = C.photos(PHOTOS), fort = a => conseil.act(a.t).fort, image = (k, grand) => k ? `<img src="photos/${grand ? "" : "p/"}${k}.webp" alt="" loading="lazy" decoding="async" width="${grand ? 960 : 264}" height="${grand ? 640 : 264}">` : `<span class="vide"></span>`;
 
   // ---------- Panneau : liste ----------
   function summary() {
@@ -46,9 +46,12 @@
      ${h.items.length > 2 ? frise(d, h, s) : ""}
      ${d.note ? `<div class="memo">${icon("notebook-pen")}<p>${esc(C.lie(d.note))}</p></div>` : ""}
      <ol class="plan" aria-label="Déroulé de la journée">${deroule(d, h)}</ol>
-     <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Horaires d'ouverture relevés en décembre 2026 : touche-les pour les revérifier avant de partir.</p>
+     <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Horaires d'ouverture relevés en décembre 2026 : touche-les pour les revérifier avant de partir.${credits(d)}</p>
      <div class="foot">${roule && !mapDead ? `<button class="btn pri" data-do="ride">${icon("play")}Rouler cette journée</button><button class="btn carre" data-do="edit" aria-label="Modifier" title="Modifier">${icon("pencil")}</button>` : `<button class="btn pri" data-do="edit">${icon("pencil")}Modifier</button>`}${url ? `<a class="btn carre" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" title="Ouvrir dans Google Maps">${icon("external-link")}</a>` : ""}</div>`;
   }
+  // Les photos sont libres à condition de citer leur auteur : sous le plan de chaque jour, et sous la photo agrandie
+  const auteur = k => { const p = PHOTOS[k]; return `<a href="${esc(p.s)}" target="_blank" rel="noopener noreferrer">${esc(p.a)}</a> (${p.u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener noreferrer">${esc(p.l)}</a>` : esc(p.l)})`; };
+  const credits = d => { const L = [...new Set(d.acts.map(PH.act).filter(Boolean))]; return L.length ? ` Photos recadrées, Wikimedia Commons : ${L.map(auteur).join(", ")}.` : ""; };
   const nomDe = (d, x) => x.k === "route" ? (x.ferry ? "Ferry" : "Route, " + km(x.km)) : x.k === "act" ? d.acts[x.i].t : x.k === "repas" ? "Déjeuner" : "Trajet";
   // La journée d'un coup d'œil : la route en trait, les visites en blocs numérotés, la nuit en ombre. La liste dessous dit la même chose en toutes lettres.
   function frise(d, h, s) {
@@ -59,7 +62,7 @@
   }
   // Le déroulé : quand, la ligne, quoi, combien de temps
   function deroule(d, h) {
-    let vu = ""; const fort = h.items.find(x => x.k === "act" && x.n && conseil.act(d.acts[x.i].t).fort) || h.items.find(x => x.k === "act" && x.n), top = sommet(d); let cimeDite = false;
+    let vu = ""; const phare = h.items.find(x => x.k === "act" && fort(d.acts[x.i])) || h.items.find(x => x.k === "act" && PH.act(d.acts[x.i])), top = sommet(d); let cimeDite = false;
     const li = (x, i, cls, noeud, quoi, combien = "") => { const t = C.heure(x.at), dit = x.k !== "route" && x.k !== "trajet"; const q = !dit ? "<span></span>" : `<time class="${t === vu ? "bis" : x.fixe ? "fx" : ""}">${t}</time>`; if (dit) vu = t; return `<li class="${cls}" id="l-${i}"${x.k === "act" ? ` data-nom="${esc(d.acts[x.i].t)}"` : ""}${x.k === "route" ? ` style="--long:${Math.round(28 + Math.min(300, x.min) * .16)}px"` : ""}>${q}<span class="no">${noeud}</span><div>${quoi}</div>${combien ? `<span class="du">${combien}</span>` : ""}</li>`; };
     const lieu = x => `<button class="t" data-go="${esc(x.id)}">${esc(x.nom)}</button>`, al = t => `<p class="al">${icon("triangle-alert")}<span>${t}</span></p>`;
     return h.items.map((x, i) => {
@@ -71,9 +74,9 @@
       if (x.k === "libre") return li(x, i, "libre", `<i class="creux"></i>`, `<span class="t">${x.fin ? "Libre jusqu'au coucher du soleil" : "Temps libre"}</span>`, C.hm(x.min));
       if (x.k === "soir") return li(x, i, "soir", icon("sunset"), `<span class="t">Coucher du soleil</span>`);
       if (x.k === "nuit") { const v = P[d.n], w = v && H(v), s = soleil(d, 1), q = [s && `soleil levé à ${C.heure(s.lever)}`, w && w.items.length > 1 && `${w.items[0].k === "depart" ? "départ" : C.lie(nomDe(v, w.items[0]))} à ${C.heure(w.items[0].at)}`].filter(Boolean).join(", "); return `<li class="nuit" id="l-${i}">${icon(/camping|tente|bivouac|cabane/i.test(d.night) ? "tent" : "moon")}<div><span class="t">${esc(C.lie(d.night || "Nuit à choisir"))}</span>${q ? `<p>Demain : ${esc(q)}</p>` : ""}</div></li>`; }
-      const a = d.acts[x.i], ici = !!x.n, f = conseil.act(a.t).info, img = x === fort && (C.proche(ESTAMPES, a.lat, a.lon, 4));
+      const a = d.acts[x.i], ici = !!x.n, f = conseil.act(a.t).info, img = PH.act(a);
       return li(x, i, "act" + (a.ok ? " ok" : "") + (ici ? "" : " nu"), `<label title="Marquer comme fait"><input type="checkbox" id="k-${x.i}" data-ok="${x.i}" ${a.ok ? "checked" : ""} aria-label="Fait : ${esc(a.t)}">${ici ? numero(x.n) : `<i class="case"></i>`}</label>`,
-        `${ici ? `<button class="t" data-see="${x.i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}${f ? `<p class="inf">${icon("clock")}<a href="${esc(f.src)}" target="_blank" rel="noopener noreferrer" title="Revérifier à la source">${esc(C.lie(f.t))}</a></p>` : ""}${x.ferme === "tard" ? al(`Trop tard : arriver avant ${C.heure(C.enMin(f.a))}`) : x.ferme ? al(`Trop tôt : ouvre à ${C.heure(C.enMin(f.de))}`) : ""}${x.tard >= 10 ? al(`${C.hm(x.tard)} après l'heure fixée`) : ""}${img ? `<button class="vue" data-see="${x.i}" tabindex="-1" aria-hidden="true">${image(img, true)}</button>` : ""}`, C.hm(x.min));
+        `${ici ? `<button class="t" data-see="${x.i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}${f ? `<p class="inf">${icon("clock")}<a href="${esc(f.src)}" target="_blank" rel="noopener noreferrer" title="Revérifier à la source">${esc(C.lie(f.t))}</a></p>` : ""}${x.ferme === "tard" ? al(`Trop tard : arriver avant ${C.heure(C.enMin(f.a))}`) : x.ferme ? al(`Trop tôt : ouvre à ${C.heure(C.enMin(f.de))}`) : ""}${x.tard >= 10 ? al(`${C.hm(x.tard)} après l'heure fixée`) : ""}${img ? `<button class="${x === phare ? "vue" : "vig"}" data-photo="${x.i}" aria-label="Agrandir la photo : ${esc(a.t)}">${image(img, x === phare)}</button>` : ""}`, C.hm(x.min));
     }).join("");
   }
   // Point haut d'un morceau de route, et de toute la journée, une fois le relief chargé
@@ -96,7 +99,7 @@
   let stale = false;
   function panel(force) {
     const d = cur(), a = document.activeElement, typing = $("day").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== "checkbox";
-    affiches = C.affiches(P, ESTAMPES, place, 5, REPERES); summary(); if (!st.ready && !P.length) { $("tpl").hidden = true; } else if (!P.length) templates(true);
+    affiches = PH.jours(P, place, fort); summary(); if (!st.ready && !P.length) { $("tpl").hidden = true; } else if (!P.length) templates(true);
     $("home").hidden = !!d || !P.length; $("day").hidden = !d; if (!d) { listHtml(); return layout(); }
     if (typing && !force) { stale = true; return; } stale = false; const id = $("day").contains(a) ? a.id : "", top = $("day").scrollTop;
     $("day").innerHTML = edit ? editHtml(d) : readHtml(d); $("day").scrollTop = top; if (id) $(id)?.focus({ preventScroll: true }); layout();
@@ -237,7 +240,7 @@
   { const montre = e => { const r = e.target.closest(".plan .act"); if (r) light(r.dataset.nom); }; $("day").addEventListener("pointerover", e => e.pointerType === "mouse" && montre(e)); $("day").addEventListener("focusin", montre); $("day").addEventListener("pointerleave", e => e.pointerType === "mouse" && light(null)); }
   $("day").addEventListener("click", e => {
     const v = e.target.closest("[data-vers]"); if (v) return versLigne(v.dataset.vers); const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
-    if (narrow.matches && sheetAt === "full" && ("go" in q || "see" in q)) sheet("half"); if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7, p.name); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);
+    if ("photo" in q) return agrandir(+q.photo); if (narrow.matches && sheetAt === "full" && ("go" in q || "see" in q)) sheet("half"); if ("go" in q) { const p = place(q.go); stopRide(); MAP.goTo(p.lat, p.lon, 7, p.name); } else if ("see" in q) see(+q.see); else if ("stop" in q) { if (q.stop) { change(() => D().stops = [...cur().st, q.stop]); reframe(); } else newPlace($("f-stop").value.trim()); } else if (q.do) act[q.do](+q.i);
   });
   $("day").addEventListener("input", e => {
     const t = e.target, q = t.dataset; if (!D()) return; if (t.id === "f-stop") return suggest(t.value); if (t.id === "f-act") return hot();
@@ -257,6 +260,13 @@
   $("mod").onclick = () => { $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); templates(); }; $("add").onclick = () => insert(P.length); $("undo").onclick = undo; $("toast").lastElementChild.onclick = undo;
   $("open").onclick = () => fold(true); $("plier").onclick = () => fold(false); $("pickx").onclick = endPick;
   function setFlat(f) { stopRide(); MAP.setFlat(f); $("flat").setAttribute("aria-pressed", f); $("app").toggleAttribute("data-plat", f); mode === "rouler" ? MAP.follow() : reframe(); try { store0?.setItem("roadtrip-vue", f ? "2" : "3"); } catch (e) { /* préférence non gardée */ } }
+  // Une photo en grand, avec celles du même jour à côté
+  let galerie = [], ouverte = 0; const cadre = $("photo"); for (const [g, i, t = ""] of [["-", "chevron-left"], ["+", "chevron-right"], ["x", "x"], ["carte", "map-pin", "Voir sur la carte"]]) cadre.querySelector(`[data-g="${g}"]`).innerHTML = icon(i) + t;
+  function agrandir(i) { galerie = H(cur()).items.filter(x => x.k === "act").map(x => ({ i: x.i, lieu: !!x.n, a: cur().acts[x.i], k: PH.act(cur().acts[x.i]) })).filter(x => x.k); ouverte = Math.max(0, galerie.findIndex(x => x.i === i)); cadre.classList.toggle("seule", galerie.length < 2); feuilleter(0); cadre.showModal(); }
+  function feuilleter(n) { if (!galerie.length) return; ouverte = (ouverte + n + galerie.length) % galerie.length; const { a, k, lieu } = galerie[ouverte], v = cadre.querySelector("img"); v.src = `photos/${k}.webp`; v.alt = PHOTOS[k].d; cadre.querySelector("h2").textContent = a.t; cadre.querySelector("h2+p").innerHTML = `${esc(PHOTOS[k].d)}. Photo de ${auteur(k)}`; cadre.querySelector('[data-g="carte"]').hidden = !lieu || mapDead; }
+  cadre.addEventListener("click", e => { const b = e.target.closest("[data-g]")?.dataset.g; if (b === "-" || b === "+") feuilleter(+(b + 1)); else if (b === "carte") { cadre.close(); if (narrow.matches) sheet("half"); see(galerie[ouverte].i); } else if (b || e.target === cadre) cadre.close(); });
+  cadre.addEventListener("keydown", e => { e.stopPropagation(); const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n) feuilleter(n); });
+  { let x0 = null; const v = cadre.querySelector("img"); v.addEventListener("pointerdown", e => x0 = e.clientX); v.addEventListener("pointerup", e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) feuilleter(e.clientX < x0 ? 1 : -1); x0 = null; }); }
   // Tourner autour d'un point : le lieu touché, ou le milieu de l'écran. L'aide disparaît après le premier essai réussi.
   let appris = false; try { appris = !!store0?.getItem("roadtrip-tour"); } catch (e) { /* aide montrée à chaque visite */ }
   function pivot(c) { const b = $("autour"), aide = c && !appris; b.setAttribute("aria-pressed", !!c); b.innerHTML = icon("rotate-3d") + (c ? `<span><b>${esc(c.nom)}</b>${aide ? "<small>Glisse pour tourner autour</small>" : ""}</span>` + icon("x") : "<b>Tourner autour</b>"); b.setAttribute("aria-label", c ? `Arrêter de tourner autour : ${c.nom}` : "Tourner autour du point au centre"); b.title = c ? "Arrêter de tourner autour" : ""; layout(); }

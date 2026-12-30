@@ -158,13 +158,16 @@
     const at = x => Math.round((((x + .5) % 1 + 1) % 1 * 1440 + fuseau * 60) % 1440), a = Math.acos(w) / R / 360; return { lever: at(midi - a), coucher: at(midi + a) };
   }
 
-  // ---------- Images des lieux ----------
+  // ---------- Photos des lieux ----------
   function proche(dict, lat, lon, max) { let k = null, d = max; for (const [id, p] of Object.entries(dict || {})) { const h = hav(p, [lat, lon]); if (h <= d) { d = h; k = id; } } return k; }
-  // Une image par jour : la destination, sinon une activité, sans répéter ni l'image ni le monument d'un jour précédent
-  function affiches(P, dict, place, max, reperes = []) {
-    const o = {}, used = new Set(), vus = new Set(), monument = k => { const i = proche(reperes.map(r => [r[1], r[2]]), ...dict[k], 2); return i === null ? null : "m" + i; }; for (const d of P) { const p = d.st.length ? place(d.st[d.st.length - 1]) : null, c = [p, ...d.acts.filter(a => "lat" in a)].filter(Boolean).map(q => proche(dict, q.lat, q.lon, max)).filter(Boolean); const libre = c.filter(k => !used.has(k)), k = libre.find(k => !vus.has(monument(k)) && (k === c[0] || monument(k))) || libre[0] || c[0] || null; o[d.id] = k; if (k) { used.add(k); if (monument(k)) vus.add(monument(k)); } }
-    return o;
+  // Photo d'une activité : par son titre, sinon par l'endroit si on l'a renommée. D'une étape : par son nom, sinon la plus proche.
+  function photos(dict) {
+    const titre = new Map(), etape = new Map(), lieux = {}; for (const [k, p] of Object.entries(dict || {})) { for (const t of p.t || []) titre.set(t, k); for (const e of p.e || []) etape.set(e, k); if (p.p) lieux[k] = p.p; }
+    const act = a => titre.get(a.t) || ("lat" in a ? proche(lieux, a.lat, a.lon, .4) : null), lieu = (id, p) => etape.get(id) || (p ? proche(lieux, p.lat, p.lon, 4) : null);
+    // Une par jour : le temps fort, sinon une autre activité, sinon la destination, sans répéter celle d'un autre jour
+    const jours = (P, place, fort) => { const o = {}, pris = new Set(); for (const d of P) { const c = [...d.acts.filter(fort), ...d.acts.filter(a => !fort(a))].map(act).concat([...d.st].reverse().map(id => lieu(id, place(id)))).filter(Boolean), k = c.find(k => !pris.has(k)) || c[0] || null; o[d.id] = k; pris.add(k); } return o; };
+    return { act, lieu, jours };
   }
 
-  return { enMin, heure, temps, conseils, horaire, soleil, proche, affiches, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
+  return { enMin, heure, temps, conseils, horaire, soleil, proche, photos, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
 });

@@ -19,7 +19,7 @@
   <nav id="modes" class="papier seg" aria-label="Vues"><button data-mode="voyage">Voyage</button><button data-mode="jour">Jour</button><button data-mode="rouler">Rouler</button></nav>
  </header>
  <div id="menu" class="papier" hidden><label for="start">Départ<input type="date" id="start"></label><button id="add"></button><button id="undo" disabled></button><button id="mod"></button>
-  <p id="src">Relief : Terrain Tiles, AWS Open Data. Eaux, forêts et villes : Autorité d'information géospatiale du Japon (<span lang="ja">国土地理院</span>). <span id="srcroad"></span> Temps en voiture et sans pause : compte un tiers de plus en montagne.</p></div>
+  <p id="src">Relief : Terrain Tiles, AWS Open Data. Eaux, forêts et villes : Autorité d'information géospatiale du Japon (<span lang="ja">国土地理院</span>). Photos : Wikimedia Commons, auteurs cités dans chaque journée. <span id="srcroad"></span> Temps en voiture et sans pause : compte un tiers de plus en montagne.</p></div>
  <div id="tpl" class="papier" hidden></div>
 
  <div id="prochain" class="papier" hidden><div id="signe"></div><p><small></small><b></b><span></span></p></div>
@@ -54,8 +54,10 @@
  <button id="open" class="papier" hidden></button>
  <div id="pick" class="papier" hidden><p><b></b><span></span></p><button class="btn pri"></button><button class="ib" id="pickx" aria-label="Fermer"></button></div>
 </main>
+<dialog id="photo" aria-labelledby="photo-t"><figure><img alt="" width="960" height="640" draggable="false"><figcaption><div><h2 id="photo-t"></h2><p></p></div><button class="btn" data-g="carte"></button></figcaption></figure>
+ <button class="ib papier" data-g="-" aria-label="Photo précédente"></button><button class="ib papier" data-g="+" aria-label="Photo suivante"></button><button class="ib papier" data-g="x" aria-label="Fermer"></button></dialog>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <script src="three.min.js"></script><script src="OrbitControls.js"></script>
-<script src="terrain.js"></script><script src="tuiles/index.js"></script><script src="legs.js"></script><script src="data.js"></script><script src="estampes.js"></script>
+<script src="terrain.js"></script><script src="tuiles/index.js"></script><script src="legs.js"></script><script src="data.js"></script><script src="photos.js"></script>
 <script src="core.js"></script><script src="store.js"></script><script src="icons.js"></script><script src="objets.js"></script><script src="estampe.js"></script><script src="map.js"></script><script src="app.js"></script>
 </body></html>

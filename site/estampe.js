@@ -153,7 +153,7 @@ window.makeEstampe = (() => {
     let routeProche = () => false;
     function semer(s, k, i, j) {   // une case de 10 × 10 pieds, toujours la même pour un même endroit
       const c = 10, pas = s * 1.18 * KM, o = [[], [], []]; for (let b = 0; b < c; b++) for (let a = 0; a < c; a++) {
-        const X = i * c + a, Z = j * c + b, h0 = hash(X, Z, k), x = (X + .1 + .8 * h0) * pas, z = (Z + .1 + .8 * hash(X, Z, k + 11)) * pas, cv = couvert(x, z); if (!cv || cv[1] > -s * .28 - .02) continue; const t = cv[0], q = hash(X, Z, k + 23), m = alt(x, z) / 1000; if (m > 2.45 || routeProche(x, z, s) || reperes.some(q => Math.abs(q.x - x) < 1.3 * s * KM * loupe && Math.hypot(q.x - x, q.z - z) < 1.3 * s * KM * loupe)) continue; const r = hash(X, Z, k + 37), v = hash(X, Z, k + 41);
+        const X = i * c + a, Z = j * c + b, h0 = hash(X, Z, k), x = (X + .1 + .8 * h0) * pas, z = (Z + .1 + .8 * hash(X, Z, k + 11)) * pas, cv = couvert(x, z); if (!cv || cv[1] > -s * .28 - .02) continue; const t = cv[0], q = hash(X, Z, k + 23), m = alt(x, z) / 1000; if (m > 2.45 || routeProche(x, z, s) || reperes.some(q => Math.abs(q.x - x) < 1.3 * s * KM && Math.hypot(q.x - x, q.z - z) < 1.3 * s * KM)) continue; const r = hash(X, Z, k + 37), v = hash(X, Z, k + 41);
         if (t < .34 && q > t * 1.4) o[2].push([x, m, z, s * KM * (.42 + .3 * r), Math.round(r * 5) * .52 + .3, r, v]); else if (t > .60 && q < (t - .5) * 2.4) { const con = m > .95 + r * .7 || r < .46, g = s * KM * (.72 + .55 * v); o[con ? 0 : 1].push([x, m - .02 * s, z, con ? g * 1.25 : g * .95, r * 6.28, hash(X, Z, k + 53), v]); } else if (t > .4 && t <= .6 && q < .07) o[1].push([x, m, z, s * KM * .7, r * 6.28, r, v]);
       } return o;
     }
@@ -177,7 +177,7 @@ window.makeEstampe = (() => {
       for (const [t, l] of T2) { if (!O[t]) continue; const m = semis(O[t](), objMat(""), l.length); m.l = l; divers.m.set(t, m); sc.add(m); } gen++; salir();
     }
     const HAUT = { chateau: 27, pagode: 21, torii: 9.6, gassho: 16, temple: 18, tour: 62, phare: 17, bain: 9, tente: 3.4 }, VISE = { torii: .72, tente: .5, bain: .55, gassho: .8, tour: 1.35 };
-    let loupe = 1; const hautRepere = (t, s) => loupe * mix(3.1, 2.3, sst(1.2, 4, s)) * s * (VISE[t] || 1);   // hauteur voulue en km, proportionnée aux arbres
+    const hautRepere = (t, s) => mix(3.1, 2.3, sst(1.2, 4, s)) * s * (VISE[t] || 1);   // hauteur voulue en km, proportionnée aux arbres
     const MER = [[35.16, 139.42], [35.02, 139.62], [34.78, 138.55], [34.98, 138.62], [34.62, 138.35], [34.52, 137.75], [34.38, 138.9], [34.72, 136.82], [34.60, 136.75], [34.55, 135.22], [34.42, 135.05], [34.60, 134.95], [35.30, 136.12], [35.18, 136.0], [35.68, 135.35], [35.85, 135.7], [36.35, 136.3], [36.95, 137.2], [33.9, 136.5], [33.5, 135.6], [35.45, 139.85], [34.3, 137.4], [35.95, 135.5], [33.75, 137.2]];
     function majObjets(s, r) {
       s = Math.min(s, taille(900, 0));
@@ -279,6 +279,6 @@ window.makeEstampe = (() => {
     // Vignette du pays entier, peinte une fois pour la mini-carte
     function vignette(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; if (!bas) return c; const g = c.getContext("2d"), I = g.createImageData(w, h), P = sombre ? PAL.nuit : PAL.pays, m3 = (a, b, k) => a.map((v, i) => mix(v, b[i], k)); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = ((((j + .5) / h * bas.h) | 0) * bas.w + (((i + .5) / w * bas.w) | 0)) * 4, l = bas.d[k] / 255, t = bas.d[k + 1] / 255, sd = (bas.d[k + 2] - 128) / 6; const m = mid[(((j + .5) / h * MH) | 0) * MW + (((i + .5) / w * MW) | 0)]; let q = t > .64 ? P.iWood : t < .36 ? P.iTown : P.iGrass; if (m > 1900) q = P.iTop; if (m > 2850) q = P.iSnow; if (l < .32) q = q.map((v, z) => v * mix(1, P.iShade[z], .7)); if (sd > 0) q = m3(P.iShore, P.iDeep, clamp(sd / 5)); const o = (j * w + i) * 4; I.data.set([q[0] * 255, q[1] * 255, q[2] * 255, 255], o); } g.putImageData(I, 0, 0); return c; }
     canvas.addEventListener("webglcontextlost", e => e.preventDefault()); canvas.addEventListener("webglcontextrestored", () => { vider(); salir(); });
-    return { W, D, KM, monde, alt, charger, image: image2, dim, setLignes, setReperes, setPiste, surPiste, qualite, vignette, hautRepere, taille, loupe: f => { if (loupe !== f) { loupe = f; gen++; salir(); } }, sombre: s => { sombre = s; tons = ""; salir(); }, get niveau() { return niv; }, get pret() { return !!mid; }, get bord() { return bord; }, get tuiles() { return [...tuiles.values()].filter(t => t.d).map(t => t.cle); }, teinte: k => "#" + U[k].value.toArray().map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("") };
+    return { W, D, KM, monde, alt, charger, image: image2, dim, setLignes, setReperes, setPiste, surPiste, qualite, vignette, hautRepere, taille, sombre: s => { sombre = s; tons = ""; salir(); }, get niveau() { return niv; }, get pret() { return !!mid; }, get bord() { return bord; }, get tuiles() { return [...tuiles.values()].filter(t => t.d).map(t => t.cle); }, teinte: k => "#" + U[k].value.toArray().map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("") };
   };
 })();

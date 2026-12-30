@@ -20,7 +20,7 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 - `app.js`, `index.html`, `style.css` : interface
 - `data.js`, `legs.js` : lieux, monuments, modèles, durées des visites, horaires d'ouverture avec leur source, routes
 - `terrain.js`, `mi.webp`, `pays.jpg`, `tuiles/` : relief et sols, du pays entier au détail le long des routes (voir `tools/`)
-- `estampes/`, `grandes/`, `estampes.js` : l'image de chaque lieu, et en grand celle du temps fort de chaque jour, tirées par le moteur de la page (`tools/estampes.js`, à relancer si les couleurs de la carte changent)
+- `photos/`, `photos.js` : une vraie photo par lieu, en grand et en vignette, avec son auteur, sa licence et sa page d'origine
 
 ## Horaire d'une journée
 
@@ -30,6 +30,10 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 - Visites : une durée proposée par lieu, et parfois une heure fixe (un coucher de soleil, une allée à l'aube). Départ, durées et heures fixes se règlent dans « Modifier ».
 - Déjeuner entre 11:00 et 14:30, une fois par jour. Coucher et lever du soleil calculés pour la date et l'étape.
 - Horaires d'ouverture relevés en décembre 2026, source notée à côté de chacun dans `data.js` (`INFOS`). À revérifier avant de partir.
+
+## Photos
+
+Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacune garde la licence choisie par son auteur (CC0, domaine public, CC BY ou CC BY-SA), différente de celle du code. `photos.js` donne pour chaque fichier l'auteur, la licence et le lien vers l'original, et la page les affiche sous chaque journée et sous la photo agrandie. Elles ont été recadrées et réduites.
 
 ## Façon de travailler
 
