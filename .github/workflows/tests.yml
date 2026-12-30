@@ -31,5 +31,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium   # sans --with-deps : les machines GitHub ont déjà les bibliothèques de Chrome
+        timeout-minutes: 4
       - run: npx playwright test ${{ matrix.suite }}
