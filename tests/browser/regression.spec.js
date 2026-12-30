@@ -29,3 +29,6 @@ test("sur un appareil lent, la moto garde sa vitesse", async ({ app, page }) => 
   const km = () => page.evaluate(() => [parseFloat(document.querySelector("#where b").textContent.replace(/[^\d,]/g, "").replace(",", ".")), performance.now(), ROADTRIP.map.allure()]); await expect.poll(async () => (await km())[0], { timeout: 15000 }).toBeGreaterThan(.5); const a = await km(); await page.waitForTimeout(4000); const b = await km();
   expect((b[0] - a[0]) / ((b[1] - a[1]) / b[2])).toBeGreaterThan(.75);
 });
+test("aucun cartouche sous l'échelle", async ({ app, page }) => {
+  await app.open(); await app.day(9); await page.waitForFunction(() => ROADTRIP.map.view.pret, null, { timeout: 15000 }); expect(await page.evaluate(() => { const e = document.getElementById("scale").getBoundingClientRect(); return [...document.querySelectorAll(".pin:not(.off)[data-etat=haut] .cart")].filter(c => { const r = c.getBoundingClientRect(); return r.left < e.right && r.right > e.left && r.top < e.bottom && r.bottom > e.top; }).map(c => c.textContent); })).toEqual([]);
+});

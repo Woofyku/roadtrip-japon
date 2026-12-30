@@ -171,7 +171,7 @@
     const A = $("app"), tel = narrow.matches, m = mode, bande = m === "voyage" && open || tel && m === "voyage" ? $("panel").offsetHeight : 0, dockH = m === "voyage" ? 0 : haut("dock"), feuille = innerWidth <= 1180 ? 352 : 392, r = m === "jour" && open && !tel ? feuille + 40 : tel ? 12 : 24, pied = tel ? (m === "voyage" ? bande : m === "jour" ? heights()[sheetAt] : dockH + 12) + 8 : m === "voyage" ? bande + 16 : dockH ? dockH + 40 : 24;
     A.style.setProperty("--droite", r + "px"); A.style.setProperty("--pied", pied + "px"); A.style.setProperty("--bande", bande + "px");
     const p = tel ? { voyage: { l: 20, r: 20, t: 176, b: bande + 112 }, jour: { l: 16, r: 16, t: 64, b: heights()[sheetAt] + 104 }, rouler: { l: 0, r: 0, t: 120, b: dockH + 28 + $("bas").offsetHeight } }[m] : { voyage: { l: 48, r: 48, t: 148, b: bande + 8 }, jour: { l: 32, r: r + 8, t: 104, b: pied }, rouler: { l: 0, r: 0, t: 0, b: dockH + 24 } }[m];
-    const rects = ["panel", "open", "dock", "cadran", "vues", "marque", "modes", "enseigne", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).filter(r => r[2] > r[0]);
+    const rects = ["panel", "open", "dock", "cadran", "scale", "vues", "marque", "modes", "enseigne", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).filter(r => r[2] > r[0]);
     const k = JSON.stringify([p, rects]); if (now || k !== pads) { pads = k; MAP.setPad(p, now, rects); }
   }
   function fold(o) { open = o; $("panel").classList.toggle("shut", !o); $("panel").inert = !o && !narrow.matches; $("open").hidden = o || mode === "rouler"; layout(); reframe(); (o ? (sel ? $("fold") : $("plier")) : $("open"))?.focus({ preventScroll: true }); }
@@ -179,7 +179,7 @@
     g.addEventListener("pointermove", e => { if (y0 == null) return; const d = y0 - e.clientY; if (Math.abs(d) > 4) moved = true; if (moved) sheet(null, Math.max(80, Math.min(innerHeight * .92, h0 + d))); });
     const up = () => { if (y0 == null) return; y0 = null; if (!moved) return; const h = $("panel").offsetHeight, H = heights(); sheet(Object.keys(H).reduce((a, b) => Math.abs(H[b] - h) < Math.abs(H[a] - h) ? b : a)); reframe(); }; g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
     g.addEventListener("click", () => { if (moved) return; sheet(sheetAt === "half" ? "full" : "half"); if (sheetAt === "half") reframe(); }); }
-  const relayout = () => { $("panel").inert = !open && !narrow.matches; sheet(sheetAt); layout(true); }; addEventListener("resize", relayout); new ResizeObserver(() => layout()).observe($("panel"));
+  const relayout = () => { $("panel").inert = !open && !narrow.matches; sheet(sheetAt); layout(true); }; addEventListener("resize", relayout); new ResizeObserver(() => layout()).observe($("panel")); $("bas").addEventListener("transitionend", e => { if (e.target === $("bas")) layout(); });   // les commandes ont glissé : leur place à éviter a changé
 
   // ---------- Actions ----------
   const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
