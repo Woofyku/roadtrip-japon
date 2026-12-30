@@ -101,8 +101,7 @@
   const hm = m => { m = Math.round(m / 5) * 5; return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : ""); };
   const dateAt = (start, i) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(start || ""); if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null; return new Date(+m[1], m[2] - 1, +m[3] + i); };
 
-  // ---------- Estampes ----------
-  const kanji = n => { if (!Number.isInteger(n) || n < 1 || n > 999) return String(n); const c = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"], u = (v, k) => v ? (v > 1 ? c[v] : "") + k : ""; return u(Math.floor(n / 100), "百") + u(Math.floor(n % 100 / 10), "十") + c[n % 10]; };
+  // ---------- Images des lieux ----------
   function proche(dict, lat, lon, max) { let k = null, d = max; for (const [id, p] of Object.entries(dict || {})) { const h = hav(p, [lat, lon]); if (h <= d) { d = h; k = id; } } return k; }
   // Une image par jour : la destination, sinon une activité, sans répéter ni l'image ni le monument d'un jour précédent
   function affiches(P, dict, place, max, reperes = []) {
@@ -110,5 +109,5 @@
     return o;
   }
 
-  return { kanji, proche, affiches, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
+  return { proche, affiches, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
 });

@@ -91,3 +91,4 @@ window.ESTAMPES = {
   "a-coucher-de-soleil-a-dogashima": [34.781, 138.766],
   "a-plage-de-shirahama-a-shimoda": [34.694, 138.973]
 };
+window.TIRAGE = "3e55bf88";   // couleurs de la carte au moment du tirage

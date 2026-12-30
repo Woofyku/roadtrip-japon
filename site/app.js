@@ -7,14 +7,13 @@
   const say = t => { $("msg").textContent = t; $("msg").hidden = !t; };
   const st = createStore({ onChange: changed, say, storage: store0 });
   const place = C.places(PLACES, () => st.S.places), leg = C.router(LEGS, place), plan = () => C.plan(st.S.days, place, leg);
-  let sel = null, edit = false, ideas = false, picking = null, P = [], started = false, seen = "", mode = "voyage", connu = null, tirages = {};
+  let sel = null, edit = false, ideas = false, picking = null, P = [], started = false, seen = "", mode = "voyage", connu = null, affiches = {};
   const narrow = matchMedia("(max-width:780px)"), cur = () => P.find(d => d.id === sel), D = () => st.S.days[sel];
   const dshort = i => C.dateAt(st.S.meta.start, i)?.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) || "Jour " + (i + 1);
   const last = d => d.st.length ? place(d.st[d.st.length - 1]).name : "";
-  const nb = (n, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }), km = n => nb(n) + "\u00a0km";
-  const kanjiDe = id => Object.hasOwn(KANJI, id) ? KANJI[id] : null, but = d => d.st[d.st.length - 1], nom = d => kanjiDe(but(d)) || C.kanji(d.n), jourJa = d => C.kanji(d.n) + "日目";
-  const cart = t => `<span class="cart" lang="ja" aria-hidden="true">${esc(t)}</span>`, sceau = t => `<span class="sceau" lang="ja" aria-hidden="true" data-n="${t.length}"><span>${esc(t)}</span></span>`;
-  const estampe = k => k ? `<img src="estampes/${k}.webp" alt="" loading="lazy" decoding="async" width="264" height="264">` : `<span class="vide"></span>`;
+  const nb = (n, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f/g, "\u00a0"), km = n => nb(n) + "\u00a0km";
+  const panneau = n => `<span class="panneau" aria-hidden="true"><svg viewBox="0 0 48 44"><path d="M9 2h30c5 0 8 5 5.5 9.3L30 37.5c-2.7 4.7-9.3 4.7-12 0L3.5 11.3C1 7 4 2 9 2z"/></svg>${n}</span>`, numero = n => `<span class="num" aria-hidden="true">${n}</span>`;
+  const image = k => k ? `<img src="estampes/${k}.webp" alt="" loading="lazy" decoding="async" width="264" height="264">` : `<span class="vide"></span>`;
 
   // ---------- Panneau : liste ----------
   function summary() {
@@ -23,12 +22,12 @@
     fil(); $("debut").textContent = P.length ? `${last(P[0])}, jour 1` : ""; $("bout").textContent = P.length > 1 ? `${last(P[P.length - 1])}, jour ${P.length}` : "";
     $("srcroad").textContent = P.some(d => d.est) ? "Certains tracés sont estimés à vol d'oiseau." : "Routes OSRM, © contributeurs OpenStreetMap."; $("undo").disabled = !st.canUndo; for (const i of ["add", "mod", "start", "title"]) $(i).disabled = !st.ready; for (const b of $("modes").children) b.disabled = !P.length;
   }
-  // La ligne au-dessus des estampes : le voyage, ou le jour survolé
+  // La ligne au-dessus des images : le voyage, ou le jour survolé
   function fil(d) {
     const s = st.S.meta, a = C.dateAt(s.start, 0), b = C.dateAt(s.start, P.length - 1), f = (d, o) => d.toLocaleDateString("fr-FR", o);
     $("sum").textContent = d ? [d.title || "Sans titre", dshort(d.n - 1), d.legs.length ? km(d.km) : "à pied"].join(", ") : P.length ? [P.length + (P.length > 1 ? " jours" : " jour"), km(P.reduce((t, d) => t + d.km, 0)), a && (a.getMonth() === b.getMonth() ? f(a, { day: "numeric" }) : f(a, { day: "numeric", month: "short" })) + " – " + f(b, { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(", ") : "";
   }
-  const rowHtml = d => `<span class="im">${estampe(tirages[d.id])}${cart(nom(d))}</span><b>${d.n}. ${esc(last(d) || "Libre")}</b><em>${d.legs.length ? (d.est ? "≈ " : "") + km(d.km) : "à pied"}</em><span class="vh">${esc(d.title || "Sans titre")}, ${esc(dshort(d.n - 1))}</span>`;
+  const rowHtml = d => `<span class="im">${image(affiches[d.id])}</span><b>${d.n}. ${esc(last(d) || "Libre")}</b><em>${d.legs.length ? (d.est ? "≈ " : "") + km(d.km) : "à pied"}</em><span class="vh">${esc(d.title || "Sans titre")}, ${esc(dshort(d.n - 1))}</span>`;
   const listHtml = () => { $("days").innerHTML = P.map(d => `<li><button class="row" data-id="${esc(d.id)}">${rowHtml(d)}</button></li>`).join(""); };
   function templates(first) {
     $("tpl").hidden = false; $("tpl").innerHTML = `<h2>${first ? "Par où commencer" : "Repartir d'un modèle"}</h2><p>${first ? "Choisis un point de départ, tout se modifie ensuite" : "Un modèle remplace le programme actuel. Tu peux annuler juste après."}</p>` + Object.entries(TEMPLATES).map(([k, t]) => `<button class="opt" data-k="${k}"><b>${esc(t.name)}</b><span>${esc(t.info)}</span></button>`).join("");
@@ -39,10 +38,10 @@
   function readHtml(d) {
     const way = d.legs.length ? [{ id: d.from }, ...d.legs.map(l => ({ id: l.b, l }))] : [], url = C.mapsUrl(d, place), ev = C.events(d.legs, d.acts, place), top = sommet(d); let n = 0;
     const stats = d.legs.length ? [[(d.est ? "≈ " : "") + km(d.km), `${place(d.from).name} – ${last(d)}`], [C.hm(d.min), "de route"], ...(top ? [[nb(top) + "\u00a0m", "au plus haut"]] : [])] : [["À pied", last(d)]];
-    return `${bar(d)}<div class="dt"><h2 tabindex="-1">${esc(d.title || "Sans titre")}</h2>${sceau(nom(d))}</div>
+    return `${bar(d)}<div class="dt"><h2 tabindex="-1">${esc(d.title || "Sans titre")}</h2>${panneau(d.n)}</div>
      <div class="st">${stats.map(([a, b]) => `<p><b>${esc(a)}</b><span>${esc(b)}</span></p>`).join("")}</div>
      ${way.length ? `<ol class="way" aria-label="Route">${way.map(w => `<li><button data-go="${esc(w.id)}">${esc(place(w.id).name)}</button>${w.l ? `<span>${w.l.ferry ? "ferry, " + C.hm(w.l.min) : (w.l.est ? "≈ " : "") + km(w.l.km)}</span>` : ""}</li>`).join("")}</ol>` : ""}
-     ${d.acts.length ? `<div class="sec acts">${d.acts.map((a, i) => { const ici = "lat" in a, e = ici && ev.find(e => !e.stop && e.name === a.t); if (ici) n++; return `<div class="act${a.ok ? " ok" : ""}${ici ? "" : " nu"}">${ici ? `<div class="im">${estampe(C.proche(ESTAMPES, a.lat, a.lon, 4))}${cart(C.kanji(n))}</div>` : ""}<div>${ici ? `<button class="t" data-see="${i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}</div><div class="fin"><input type="checkbox" id="k-${i}" data-ok="${i}" ${a.ok ? "checked" : ""} aria-label="Fait : ${esc(a.t)}">${e ? `<span>km ${nb(e.km)}</span>` : ""}</div></div>`; }).join("")}</div>` : ""}
+     ${d.acts.length ? `<div class="sec acts">${d.acts.map((a, i) => { const ici = "lat" in a, e = ici && ev.find(e => !e.stop && e.name === a.t); if (ici) n++; return `<div class="act${a.ok ? " ok" : ""}${ici ? "" : " nu"}">${ici ? `<div class="im">${image(C.proche(ESTAMPES, a.lat, a.lon, 4))}${numero(n)}</div>` : ""}<div>${ici ? `<button class="t" data-see="${i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}</div><div class="fin"><input type="checkbox" id="k-${i}" data-ok="${i}" ${a.ok ? "checked" : ""} aria-label="Fait : ${esc(a.t)}">${e ? `<span>km ${nb(e.km)}</span>` : ""}</div></div>`; }).join("")}</div>` : ""}
      ${d.night || d.note ? `<div class="sec">${d.night ? `<div class="night">${icon(/camping|tente|bivouac|cabane/i.test(d.night) ? "tent" : "moon")}<p>${esc(C.lie(d.night))}</p></div>` : ""}${d.note ? `<div class="memo">${icon("notebook-pen")}<p>${esc(C.lie(d.note))}</p></div>` : ""}</div>` : ""}
      <div class="foot">${d.legs.length && !mapDead ? `<button class="btn pri" data-do="ride">${icon("play")}Rouler cette journée</button><button class="btn carre" data-do="edit" aria-label="Modifier" title="Modifier">${icon("pencil")}</button>` : `<button class="btn pri" data-do="edit">${icon("pencil")}Modifier</button>`}${url ? `<a class="btn carre" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" title="Ouvrir dans Google Maps">${icon("external-link")}</a>` : ""}</div>`;
   }
@@ -63,8 +62,8 @@
   let stale = false;
   function panel(force) {
     const d = cur(), a = document.activeElement, typing = $("day").contains(a) && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== "checkbox";
-    tirages = C.affiches(P, ESTAMPES, place, 5, REPERES); summary(); if (!st.ready && !P.length) { $("tpl").hidden = true; } else if (!P.length) templates(true);
-    $("home").hidden = !!d || !P.length; $("day").hidden = !d; enseigne(); if (!d) { listHtml(); return layout(); }
+    affiches = C.affiches(P, ESTAMPES, place, 5, REPERES); summary(); if (!st.ready && !P.length) { $("tpl").hidden = true; } else if (!P.length) templates(true);
+    $("home").hidden = !!d || !P.length; $("day").hidden = !d; if (!d) { listHtml(); return layout(); }
     if (typing && !force) { stale = true; return; } stale = false; const id = $("day").contains(a) ? a.id : "", top = $("day").scrollTop;
     $("day").innerHTML = edit ? editHtml(d) : readHtml(d); $("day").scrollTop = top; if (id) $(id)?.focus({ preventScroll: true }); layout();
   }
@@ -77,8 +76,7 @@
   const change = (fn, key) => st.change(fn, key);
   const swap = (el, cls) => { el.classList.remove("in-r", "in-l"); void el.offsetWidth; el.classList.add(cls); };
 
-  function setMode(m) { if (mode === "rouler" && m !== "rouler") MAP.quitter(); mode = m; $("app").dataset.mode = m; for (const b of $("modes").children) b.setAttribute("aria-current", b.dataset.mode === m); $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); $("prochain").hidden = m !== "rouler"; $("open").hidden = open || m === "rouler"; enseigne(); }
-  function enseigne(d = cur()) { const e = $("enseigne"); e.hidden = !d || (mode === "voyage"); if (d) { e.firstElementChild.textContent = nom(d); e.lastElementChild.textContent = jourJa(d); } }
+  function setMode(m) { if (mode === "rouler" && m !== "rouler") MAP.quitter(); mode = m; $("app").dataset.mode = m; for (const b of $("modes").children) b.setAttribute("aria-current", b.dataset.mode === m); $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); $("prochain").hidden = m !== "rouler"; $("open").hidden = open || m === "rouler"; }
   function select(id, { from = sel, keepEdit = false } = {}) {
     stopRide(); const old = P.find(d => d.id === from), d = P.find(x => x.id === id); if (!d) return home();
     sel = connu = id; edit = keepEdit && edit; endPick(); setMode("jour"); panel(true); $("day").scrollTop = 0; swap($("day"), old && old.n > d.n ? "in-l" : "in-r"); drawMap(true);
@@ -89,20 +87,20 @@
 
   // ---------- Carte ----------
   const GEO = [["Alpes du Nord", "北アルプス", 36.42, 137.66, 0, 150], ["Alpes du Sud", "南アルプス", 35.62, 138.2, 0, 90], ["Lac Biwa", "琵琶湖", 35.33, 136.13, 0, 90], ["Péninsule d'Izu", "伊豆半島", 34.86, 138.95, 0, 110], ["Péninsule de Kii", "紀伊半島", 34.02, 135.9, 0, 190], ["Mer du Japon", "日本海", 36.35, 135.4, 1, 0], ["Océan Pacifique", "太平洋", 33.75, 137.9, 1, 0], ["Nagoya", "名古屋", 35.17, 136.91, 0, 120], ["Baie de Tokyo", "東京湾", 35.42, 139.83, 1, 70]];
-  const MONTS = [["Mont Fuji, 3 776 m", "富士山", 35.3606, 138.7274, 90], ["Mont Haku, 2 702 m", "白山", 36.155, 136.7713, 60], ["Hotaka, 3 190 m", "穂高岳", 36.2893, 137.6480, 30], ["Mont Ontake, 3 067 m", "御嶽山", 35.8929, 137.4804, 40]];
-  function pin(cls, lab, f, { kan = "", num = "" } = {}) { const b = document.createElement("button"); b.className = "pin " + cls; b.innerHTML = (cls === "geo" || cls === "geo sea" ? `<b><i lang="ja">${kan}</i>${esc(lab)}</b>` : `<i class="pt" lang="ja">${num}</i>${kan ? cart(kan) : ""}<b>${esc(lab)}</b>`); b.setAttribute("aria-label", lab); b.tabIndex = -1; if (f) b.addEventListener("click", f); return b; }
+  const MONTS = [["Mont Fuji, 3 776 m", 35.3606, 138.7274, 90], ["Mont Haku, 2 702 m", 36.155, 136.7713, 60], ["Hotaka, 3 190 m", 36.2893, 137.6480, 30], ["Mont Ontake, 3 067 m", 35.8929, 137.4804, 40]];
+  function pin(cls, lab, f, { ja = "", num = "", tige = false } = {}) { const b = document.createElement("button"); b.className = "pin " + cls; b.innerHTML = ja ? `<b><i lang="ja">${ja}</i>${esc(lab)}</b>` : `<i class="pt">${num}</i>${tige ? `<i class="tige"></i>` : ""}<b>${esc(lab)}</b>`; b.setAttribute("aria-label", lab); b.tabIndex = -1; if (f) b.addEventListener("click", f); return b; }
   const objet = p => REPERES.find(r => C.hav([r[1], r[2]], [p.lat, p.lon]) < 2.5)?.[0];
   function drawMap(reveal) {
     const c = cur(); MAP.setLines(P.flatMap(d => d.legs.map(l => ({ pts: l.pts, day: d.id, on: d === c, ferry: l.ferry, crow: l.crow }))), reveal);
     const M = [], put = (el, p, pr, o = {}) => M.push({ el, lat: p.lat, lon: p.lon, pr, ...o }), nights = new Map(), used = new Set(P.flatMap(d => d.st));
     for (const d of P) if (d.st.length) { const k = d.st[d.st.length - 1]; nights.has(k) ? nights.get(k).push(d) : nights.set(k, [d]); }
-    const seul = c && mode === "rouler", haut = (id, d) => ({ kan: true, objet: objet(place(id)) });
-    for (const [id, ds] of nights) { const on = ds.includes(c), p = place(id); if (seul && !on && id !== c.from) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { kan: kanjiDe(id) || C.kanji(ds[0].n) }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
-    for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), k = d === c && kanjiDe(id); if (seul && d !== c) continue; put(pin("stop" + (c ? (d === c ? " on" : " dim") : ""), p.name, () => d === c ? MAP.goTo(p.lat, p.lon) : select(d.id), { kan: k || "" }), p, d === c ? 90 : 40, k ? haut(id) : {}); }
-    if (c) { let n = 0; c.acts.forEach((a, i) => { if ("lat" in a) { n++; const e = pin("spot" + (a.ok ? " done" : ""), a.t, () => see(i), { num: C.kanji(n) }); e.dataset.act = i; put(e, a, 80 - n); } }); }
+    const seul = c && mode === "rouler", haut = id => ({ tige: true, objet: objet(place(id)) });   // le nom flotte au-dessus de ce qui se dresse là
+    for (const [id, ds] of nights) { const on = ds.includes(c), p = place(id); if (seul && !on && id !== c.from) continue; put(pin(c ? (on ? "on" : "dim") : "", p.name, () => select(ds[(ds.indexOf(c) + 1) % ds.length].id), { tige: true }), p, on ? 100 : 60, { must: on, ...haut(id) }); }
+    for (const id of used) if (!nights.has(id)) { const p = place(id), d = P.find(x => x.st.includes(id)), auj = d === c; if (seul && !auj) continue; put(pin("stop" + (c ? (auj ? " on" : " dim") : ""), p.name, () => auj ? MAP.goTo(p.lat, p.lon) : select(d.id), { tige: auj }), p, auj ? 90 : 40, auj ? haut(id) : {}); }
+    if (c) { let n = 0; c.acts.forEach((a, i) => { if ("lat" in a) { n++; const e = pin("spot" + (a.ok ? " done" : ""), a.t, () => see(i), { num: n }); e.dataset.act = i; put(e, a, 80 - n); } }); }
     if (ideas) for (const id of Object.keys(PLACES)) if (!used.has(id)) { const p = place(id); put(pin("idea", p.name, () => idea(id)), p, 30); }
-    for (const [t, k, lat, lon, max] of MONTS) put(pin("mont", t, null, { kan: k }), { lat, lon }, 35, { kan: true, max });
-    if (!seul) for (const [t, k, lat, lon, sea, max] of GEO) put(pin("geo" + (sea ? " sea" : ""), t, null, { kan: k }), { lat, lon }, 5, { geo: true, max: max || 0 });
+    for (const [t, lat, lon, max] of MONTS) put(pin("mont", t, null, { tige: true }), { lat, lon }, c ? 70 : 35, { tige: true, max });   // un jour ouvert : le sommet passe avant les étapes des autres jours
+    if (!seul) for (const [t, ja, lat, lon, sea, max] of GEO) put(pin("geo" + (sea ? " sea" : ""), t, null, { ja }), { lat, lon }, 5, { geo: true, max: max || 0 });
     MAP.setMarks(M); dock();
   }
   const ptsOf = d => [...d.legs.flatMap(l => l.pts), ...d.st.map(s => [place(s).lat, place(s).lon]), ...d.acts.filter(a => "lat" in a).map(a => [a.lat, a.lon])];
@@ -137,8 +135,8 @@
     const at = run.f * run.km, e = C.nextEvent(run.ev, run.f), away = e && Math.max(1, Math.round(e.f * run.km - at)), day = sel ? cur() : (run.ends.find(x => x[0] >= run.f - 1e-6) || run.ends[run.ends.length - 1])?.[1];
     $("where").firstElementChild.textContent = "km " + nb(sel ? Math.floor(at * 10) / 10 : Math.floor(at), sel ? 1 : 0); $("where").lastElementChild.textContent = `sur ${nb(run.km)}, à ${nb(Math.round(run.al[k] / 10) * 10)} m`;
     if (roule && day) {
-      const fini = run.f >= 1 || !e, stop = fini ? run.ev.filter(x => x.stop).pop() : e, id = stop.stop && run.legs.find(l => place(l.b).name === stop.name)?.b, num = stop.stop ? 0 : 1 + day.acts.filter(a => "lat" in a).findIndex(a => a.t === stop.name), k = (stop.stop ? kanjiDe(id) : num > 0 && C.kanji(num)) || C.kanji(day.n), q = $("prochain").lastElementChild.children, cle = k + stop.name + fini;
-      if ($("sceau").dataset.k !== k) { $("sceau").dataset.k = k; $("sceau").innerHTML = sceau(k); } if (q[1].dataset.k !== cle) { q[1].dataset.k = cle; q[0].textContent = fini ? "Arrivée" : stop.stop ? "Prochain arrêt" : "À voir"; q[1].textContent = stop.name; } q[2].textContent = fini ? km(run.km) : `dans ${away} km`; if (!sel) enseigne(day);
+      const fini = run.f >= 1 || !e, stop = fini ? run.ev.filter(x => x.stop).pop() : e, num = stop.stop ? 0 : 1 + day.acts.filter(a => "lat" in a).findIndex(a => a.t === stop.name), quoi = fini ? "Arrivée" : stop.stop ? "Prochain arrêt" : "À voir", q = $("prochain").lastElementChild.children, cle = [day.n, num, stop.name, fini, !!sel].join();
+      if (q[1].dataset.k !== cle) { q[1].dataset.k = cle; $("signe").innerHTML = num > 0 ? numero(num) : panneau(day.n); q[0].textContent = sel ? quoi : `Jour ${day.n}, ${quoi.toLowerCase()}`; q[1].textContent = stop.name; } q[2].textContent = fini ? km(run.km) : `dans ${away} km`;
     }
     s.setAttribute("aria-valuenow", Math.round(run.f * 100)); s.setAttribute("aria-valuetext", `km ${Math.round(at)} sur ${run.km}`); if (e && !e.stop && away <= 8) light(e.name); else if (run.f) light(null);
   }
@@ -166,12 +164,12 @@
   // ---------- Panneau flottant et volet mobile ----------
   let open = true, sheetAt = "half", pads = "";
   const heights = () => ({ peek: 124, half: Math.round(innerHeight * .46), full: Math.round(innerHeight * .86) }), haut = i => $(i).hidden ? 0 : $(i).offsetHeight;
-  function sheet(to, px) { const h = px ?? heights()[to]; if (to) sheetAt = to; $("app").style.setProperty("--volet", h + "px"); if (to) layout(); }
+  function sheet(to, px) { const h = px ?? heights()[to]; if (to) $("app").dataset.volet = sheetAt = to; $("app").style.setProperty("--volet", h + "px"); if (to) layout(); }
   function layout(now) {
     const A = $("app"), tel = narrow.matches, m = mode, bande = m === "voyage" && open || tel && m === "voyage" ? $("panel").offsetHeight : 0, dockH = m === "voyage" ? 0 : haut("dock"), feuille = innerWidth <= 1180 ? 352 : 392, r = m === "jour" && open && !tel ? feuille + 40 : tel ? 12 : 24, pied = tel ? (m === "voyage" ? bande : m === "jour" ? heights()[sheetAt] : dockH + 12) + 8 : m === "voyage" ? bande + 16 : dockH ? dockH + 40 : 24;
     A.style.setProperty("--droite", r + "px"); A.style.setProperty("--pied", pied + "px"); A.style.setProperty("--bande", bande + "px");
     const p = tel ? { voyage: { l: 20, r: 20, t: 176, b: bande + 112 }, jour: { l: 16, r: 16, t: 64, b: heights()[sheetAt] + 104 }, rouler: { l: 0, r: 0, t: 120, b: dockH + 28 + $("bas").offsetHeight } }[m] : { voyage: { l: 48, r: 48, t: 148, b: bande + 8 }, jour: { l: 32, r: r + 8, t: 104, b: pied }, rouler: { l: 0, r: 0, t: 0, b: dockH + 24 } }[m];
-    const rects = ["panel", "open", "dock", "cadran", "scale", "vues", "marque", "modes", "enseigne", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).filter(r => r[2] > r[0]);
+    const rects = ["panel", "open", "dock", "cadran", "scale", "vues", "marque", "retour", "modes", "prochain", "pick"].map(i => $(i)).filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).filter(r => r[2] > r[0]);
     const k = JSON.stringify([p, rects]); if (now || k !== pads) { pads = k; MAP.setPad(p, now, rects); }
   }
   function fold(o) { open = o; $("panel").classList.toggle("shut", !o); $("panel").inert = !o && !narrow.matches; $("open").hidden = o || mode === "rouler"; layout(); reframe(); (o ? (sel ? $("fold") : $("plier")) : $("open"))?.focus({ preventScroll: true }); }

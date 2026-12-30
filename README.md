@@ -1,6 +1,6 @@
 # Roadtrip moto Japon
 
-Carnet de route pour un voyage à moto en solo de Tokyo à Osaka, dessiné comme une estampe : carte du Japon en relief ou à plat, une image par étape, programme jour par jour, profil d'altitude et route rejouée derrière la moto.
+Carnet de route pour un voyage à moto en solo de Tokyo à Osaka : carte du Japon en relief ou à plat, une image par étape, programme jour par jour, profil d'altitude et route rejouée derrière la moto.
 
 `site/` est la page complète, sans étape de build :
 
@@ -14,13 +14,13 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 
 - `core.js` : calculs sans interface (distances, programme, tracés, échelle)
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
-- `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel, encrage)
+- `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
 - `map.js` : caméra, repères, mini-carte, moto
 - `app.js`, `index.html`, `style.css` : interface
-- `data.js`, `legs.js` : lieux, noms japonais, monuments, modèles et routes
+- `data.js`, `legs.js` : lieux, monuments, modèles et routes
 - `terrain.js`, `mi.webp`, `pays.jpg`, `tuiles/` : relief et sols, du pays entier au détail le long des routes (voir `tools/`)
-- `estampes/`, `estampes.js` : l'image de chaque lieu, tirée par le moteur de la page
+- `estampes/`, `estampes.js` : l'image de chaque lieu, tirée par le moteur de la page (`tools/estampes.js`, à relancer si les couleurs de la carte changent)
 
 ## Façon de travailler
 
@@ -43,4 +43,4 @@ La première fois : `npm ci`, puis `npx playwright install chromium`.
 
 ## Crédits
 
-Relief : Terrain Tiles (AWS Open Data). Eaux, forêts et villes : d'après les tuiles de l'Autorité d'information géospatiale du Japon (国土地理院, GSI), modifiées. Polices : Shippori Mincho et Zen Kaku Gothic New (OFL). Routes : OSRM, © contributeurs OpenStreetMap. 3D : three.js (MIT). Icônes : Lucide (ISC). Interface reprise avec [unslop](https://x.com/heydamir) de Damir Sokolovsky (CC BY 4.0).
+Relief : Terrain Tiles (AWS Open Data). Eaux, forêts et villes : d'après les tuiles de l'Autorité d'information géospatiale du Japon (国土地理院, GSI), modifiées. Polices : Instrument Sans et Zen Kaku Gothic New (OFL). Routes : OSRM, © contributeurs OpenStreetMap. 3D : three.js (MIT). Icônes : Lucide (ISC). Interface reprise avec [unslop](https://x.com/heydamir) de Damir Sokolovsky (CC BY 4.0).

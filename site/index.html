@@ -2,14 +2,14 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Roadtrip moto Japon</title>
-<meta name="claude:search" content="Planificateur de roadtrip à moto entre Tokyo et Osaka, dessiné comme une estampe japonaise. Carte du Japon en relief 3D avec forêts, rivières, villes et montagnes, une estampe par étape, programme jour par jour, route rejouée derrière la moto avec son profil d'altitude. On modifie étapes, activités, nuits et notes. Itinéraire, carnet de route, trip planner.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+<meta name="claude:search" content="Planificateur de roadtrip à moto entre Tokyo et Osaka. Carte du Japon en relief 3D avec forêts, rivières, villes et montagnes, une image par étape, programme jour par jour, route rejouée derrière la moto avec son profil d'altitude. On modifie étapes, activités, nuits et notes. Itinéraire, carnet de route, trip planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Zen+Kaku+Gothic+New:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
 <main id="app" data-mode="voyage">
  <section id="stage" tabindex="0" role="application" aria-label="Carte du trajet. Flèches pour se déplacer, plus et moins pour zoomer, N pour remettre le nord en haut.">
   <canvas id="gl"></canvas><div id="over"></div><div id="pins"></div>
   <div id="puck" hidden aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14"/><path d="M18 9.500 24 24l-6-3.500L12 24z"/></svg></div>
-  <div id="load">Impression de la carte<i></i></div>
+  <div id="load">Préparation de la carte<i></i></div>
  </section>
 
  <header id="haut">
@@ -21,8 +21,7 @@
   <p id="src">Relief : Terrain Tiles, AWS Open Data. Eaux, forêts et villes : Autorité d'information géospatiale du Japon (<span lang="ja">国土地理院</span>). <span id="srcroad"></span> Temps en voiture et sans pause : compte un tiers de plus en montagne.</p></div>
  <div id="tpl" class="papier" hidden></div>
 
- <div id="enseigne" aria-hidden="true" hidden><span class="nom" lang="ja"></span><span class="jour" lang="ja"></span></div>
- <div id="prochain" class="papier" hidden><div id="sceau"></div><p><small></small><b></b><span></span></p></div>
+ <div id="prochain" class="papier" hidden><div id="signe"></div><p><small></small><b></b><span></span></p></div>
 
  <aside id="panel" aria-label="Programme">
   <button id="grip" aria-label="Agrandir ou réduire le programme"><i></i></button>

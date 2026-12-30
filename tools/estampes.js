@@ -1,7 +1,8 @@
-// Tire les petites estampes des lieux avec le moteur de la page : node estampes.js [filtre] [part/total], ou « fin » pour rassembler
-// Écrit site/estampes/<clé>.webp, puis site/estampes.js quand tout est là. Demande Playwright (npm ci) et Python avec Pillow.
+// Tire l'image de chaque lieu avec le moteur de la page : node estampes.js [filtre] [part/total], ou « fin » pour rassembler
+// Écrit site/estampes/<clé>.webp, puis site/estampes.js quand tout est là. À relancer quand les couleurs de la carte changent (un test le rappelle).
+// Demande Playwright (npm ci) et Python avec Pillow.
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), http = require("http"), { execFileSync } = require("child_process");
-const S = path.join(__dirname, "../site"), { PLACES, TEMPLATES, REPERES } = require("../tests/helpers/site.js"), C = require("../site/core.js"), out = path.join(S, "estampes"), brut = path.join(__dirname, "estampes-brut");
+const S = path.join(__dirname, "../site"), { PLACES, TEMPLATES, REPERES, signature, TIRAGE } = require("../tests/helpers/site.js"), C = require("../site/core.js"), out = path.join(S, "estampes"), brut = path.join(__dirname, "estampes-brut", signature());   // un dossier par jeu de couleurs
 const [, , filtre = "", part = "0/1"] = process.argv, [k, n] = part.split("/").map(Number), slug = t => "a-" + t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32);
 
 // Point visé et cadrage : [distance km, angle au zénith, azimut en degrés ou "beau", soir 0..1]. Le reste est choisi par la page.
@@ -28,5 +29,5 @@ const L = Object.entries(PLACES).map(([id, p]) => [id, p[1], p[2]]), vus = []; f
 })();
 function finir() {
   execFileSync("python3", ["-c", "import sys,glob,os\nfrom PIL import Image\nfor f in glob.glob(sys.argv[1]+'/*.png'):\n  Image.open(f).convert('RGB').resize((264,264),Image.LANCZOS).save(os.path.join(sys.argv[2],os.path.basename(f)[:-4]+'.webp'),quality=72,method=6)", brut, out]);
-  const la = L.filter(l => fs.existsSync(path.join(out, l[0] + ".webp"))); fs.writeFileSync(path.join(S, "estampes.js"), "// Images des lieux, tirées par tools/estampes.js : [lat, lon] du point montré.\nwindow.ESTAMPES = {\n" + la.map(l => `  "${l[0]}": [${l[1]}, ${l[2]}]`).join(",\n") + "\n};\n"); console.log(la.length + "/" + L.length, "estampes");
+  const la = L.filter(l => fs.existsSync(path.join(out, l[0] + ".webp"))); fs.writeFileSync(path.join(S, "estampes.js"), "// Images des lieux, tirées par tools/estampes.js : [lat, lon] du point montré.\nwindow.ESTAMPES = {\n" + la.map(l => `  "${l[0]}": [${l[1]}, ${l[2]}]`).join(",\n") + `\n};\nwindow.TIRAGE = "${L.every(l => fs.existsSync(path.join(brut, l[0] + ".png"))) ? signature() : TIRAGE}";   // couleurs de la carte au moment du tirage\n`); console.log(la.length + "/" + L.length, "estampes");
 }

@@ -41,11 +41,6 @@ window.PLACES = {
   nikko: ["Nikko", 36.7560, 139.6000, "Sanctuaires et lacets d'Irohazaka"]
 };
 
-// Le nom de chaque lieu, comme sur les panneaux japonais. Venus Line : le plateau qu'elle traverse.
-window.KANJI = {
-  tokyo: "東京", enoshima: "江の島", kamakura: "鎌倉", hakone: "箱根", kawaguchiko: "河口湖", motosu: "本栖湖", venus: "霧ヶ峰", matsumoto: "松本", narai: "奈良井", tsumago: "妻籠", okuhida: "新穂高", takayama: "高山", shirakawago: "白川郷", gujo: "郡上八幡", kanazawa: "金沢", hikone: "彦根", kyoto: "京都", miyama: "美山", amano: "天橋立",
-  ine: "伊根", nara: "奈良", yoshino: "吉野", koyasan: "高野山", osaka: "大阪", himeji: "姫路", hongu: "熊野本宮", nachi: "那智", shirahama: "白浜", ise: "伊勢", toba: "鳥羽", irago: "伊良湖", hamamatsu: "浜松", dogashima: "堂ヶ島", shimoda: "下田", shuzenji: "修善寺", kusatsu: "草津", shibu: "渋温泉", nikko: "日光"
-};
 // Ce qui se dresse sur la carte : [objet, lat, lon, angle]. En vue large, les premiers passent devant.
 window.REPERES = [
   ["pagode", 35.5012, 138.8010, 0.4], ["torii", 35.2037, 139.0247, 2.1], ["chateau", 36.2387, 137.9690, 0.3], ["gassho", 36.2572, 136.9060, 0.8], ["tour", 35.6586, 139.7454, 0], ["chateau", 34.6873, 135.5259, 0.2], ["pagode", 34.9805, 135.7477, 0.2], ["temple", 34.2130, 135.5850, 0.5],

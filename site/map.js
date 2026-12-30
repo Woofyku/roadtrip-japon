@@ -6,7 +6,7 @@ window.makeMap = (() => {
   const TOP = 3.8, FOV = 30;   // plus haut sommet en km, champ de l'objectif
   const stage = $("stage"), pins = $("pins"), over = $("over"), puck = $("puck"), mini = $("mini"), mtx = mini.getContext("2d");
   const stats = { frames: 0, last: 0 };
-  let dirty = true, vw = 1, vh = 1, plat = 0, flat = false, prete = false, fini = false;
+  let nuit = false, dirty = true, vw = 1, vh = 1, plat = 0, flat = false, prete = false, fini = false;
   const E = makeEstampe($("gl"), { salir: () => dirty = true }), { W, D, KM, monde: world, alt } = E;
   let lines = [], total = 0, prog = 1, hover = null, marks = [], tween = null, rider = null, clickCb = null, viewCb = null, wheel = 0, aim = null, ancre = null, base = null, blocks = [], roule = 0, serre = false, arbre = 1;
   const pad = { l: 0, t: 0, r: 0, b: 0 }; let padTo = { ...pad }, padT = null;
@@ -120,17 +120,17 @@ window.makeMap = (() => {
     for (let s = Math.min(.22, L * .05); s < L; s *= 1.35) { const k = s / L, Y = y + dy * k; if (Y > cap) return false; if (Y < yOf(alt(x + dx * k, z + dz * k)) * ex) return true; } return false;
   }
 
-  // ---------- Repères : {el, lat, lon, pr (priorité), must, geo, kan (cartouche planté au-dessus du lieu), objet, max} ----------
-  function mesurer() { for (const m of marks) { const b = m.el.querySelector("b"), c = m.kan && m.el.querySelector(".cart"); m.y = alt(m.x, m.z); m.lw = b.offsetWidth; m.lh = b.offsetHeight; m.cw = c ? c.offsetWidth : 0; m.ch = c ? c.offsetHeight : 0; if (c) m.el.style.setProperty("--cw", m.cw / 2 + "px"); } dirty = true; }
+  // ---------- Repères : {el, lat, lon, pr (priorité), must, geo, tige (nom planté au-dessus du lieu), objet, max} ----------
+  function mesurer() { for (const m of marks) { const b = m.el.querySelector("b"); m.y = alt(m.x, m.z); m.lw = b.offsetWidth; m.lh = b.offsetHeight; } dirty = true; }
   function setMarks(a) { pins.replaceChildren(...a.map(m => m.el)); marks = a.map(m => { const [x, z] = world(m.lat, m.lon); return { ...m, x, z }; }).sort((p, q) => q.pr - p.pr); mesurer(); }
   const setReperes = a => E.setReperes(a.map(o => { const [x, z] = world(o.lat, o.lon); return { ...o, x, z }; }));
   function place() {
     const used = [...blocks], hit = (a, b, c, d) => used.some(r => a < r[2] && c > r[0] && b < r[3] && d > r[1]), s = orbit().radius, u = vh / (2 * Math.tan(FOV * Math.PI / 360)), suivi = roule > .5;
     for (const m of marks) {
       const [px, py, w] = proj(m.x, m.y, m.z), out = w <= .01 || px < -20 || px > vw + 20 || py < -20 || py > vh + 80 || (m.max && s > m.max) || (suivi && w > 9 && !m.must); let show = !out, side = "", etat = "bas"; const q = m.el.dataset, R = m.geo ? 0 : m.el.classList.contains("spot") ? 11 : 7;
-      if (show && m.kan) {   // cartouche au bout de sa tige, sinon simple point avec son nom
-        const h = Math.min(suivi ? 220 : 110, m.objet ? E.hautRepere(m.objet, arbre) * KM / Math.max(.01, w) * u * Math.sin(Math.max(.3, sph.phi)) + 8 : m.el.classList.contains("mont") ? 12 : 18);
-        for (const k of [h, h + 34]) { const t = py - k - m.ch; if (t > 4 && t + m.lh < vh - 4 && !hit(px - m.cw / 2, t, px + m.cw / 2, py - k)) { etat = "haut"; m.el.style.setProperty("--h", k.toFixed(0) + "px"); m.el.style.setProperty("--b", (k + m.ch - m.lh).toFixed(0) + "px"); used.push([px - m.cw / 2, t, px + m.cw / 2, py - k]); for (const c of [m.side || "r", "r", "l"]) { const a = c === "r" ? px + m.cw / 2 : px - m.cw / 2 - m.lw; if ("rl".includes(c) && a > 4 && a + m.lw < vw - 4 && !hit(a, t, a + m.lw, t + m.lh)) { side = m.side = c; used.push([a, t, a + m.lw, t + m.lh]); break; } } break; } }
+      if (show && m.tige) {   // le nom en drapeau au-dessus du lieu, sinon rangé à côté de son point
+        const h = Math.min(suivi ? 220 : 110, m.objet ? E.hautRepere(m.objet, arbre) * KM / Math.max(.01, w) * u * Math.sin(Math.max(.3, sph.phi)) + 8 : m.el.classList.contains("mont") ? 12 : 18), gauche = c => c === "r" ? px : px - m.lw;
+        for (const k of [h, h + 32]) { const t = py - k - m.lh, c = t > 4 && py - k < vh - 4 && [m.side, "r", "l"].find(c => (c === "r" || c === "l") && gauche(c) > 4 && gauche(c) + m.lw < vw - 4 && !hit(gauche(c), t, gauche(c) + m.lw, t + m.lh)); if (c) { etat = "haut"; side = m.side = c; m.el.style.setProperty("--h", k.toFixed(0) + "px"); used.push([gauche(c), t, gauche(c) + m.lw, t + m.lh]); break; } }
         if (etat === "bas" && m.el.classList.contains("mont")) show = false;
       }
       if (show && !m.geo && etat === "bas") { show = m.must || !hit(px - R + 3, py - R + 3, px + R - 3, py + R - 3); if (show) used.push([px - R, py - R, px + R, py + R]); }
@@ -146,10 +146,10 @@ window.makeMap = (() => {
   function drawMini() {
     if (!mini.offsetParent) return; if (mini.width !== MW * 2) { mini.width = MW * 2; mini.height = MH * 2; } if (!base) base = E.vignette(MW * 2, MH * 2);
     const X = x => (x / W + .5) * MW, Y = z => (z / D + .5) * MH; mtx.setTransform(2, 0, 0, 2, 0, 0); mtx.drawImage(base, 0, 0, MW, MH); mtx.lineJoin = mtx.lineCap = "round"; const any = lines.some(l => l.on);
-    for (const l of lines) { mtx.beginPath(); l.pts.forEach((q, i) => { if (i % 6 && i < l.pts.length - 1) return; const [x, z] = world(q[0], q[1]); i ? mtx.lineTo(X(x), Y(z)) : mtx.moveTo(X(x), Y(z)); }); mtx.strokeStyle = l.ferry ? "#173a66" : "#d8391d"; mtx.globalAlpha = any && !l.on ? .45 : 1; mtx.lineWidth = l.on ? 2.4 : 1.4; mtx.stroke(); } mtx.globalAlpha = 1;
+    for (const l of lines) { mtx.beginPath(); l.pts.forEach((q, i) => { if (i % 6 && i < l.pts.length - 1) return; const [x, z] = world(q[0], q[1]); i ? mtx.lineTo(X(x), Y(z)) : mtx.moveTo(X(x), Y(z)); }); mtx.strokeStyle = E.teinte(l.ferry ? "iSnow" : "iRoute"); mtx.globalAlpha = any && !l.on ? .45 : 1; mtx.lineWidth = l.on ? 2.4 : 1.4; mtx.stroke(); } mtx.globalAlpha = 1;
     const f = C.frame(vw, vh, pad), max = orbit().radius * 3, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { ray.setFromCamera({ x: (f.cx + i * f.w / 2) / vw * 2 - 1, y: 1 - (f.cy + j * f.h / 2) / vh * 2 }, cam); const o = ray.ray.origin, d = ray.ray.direction, t = d.y < -.01 ? Math.min(max, -o.y / d.y) : max; return [X(o.x + d.x * t), Y(o.z + d.z * t)]; });
-    mtx.beginPath(); c.forEach((p, i) => i ? mtx.lineTo(...p) : mtx.moveTo(...p)); mtx.closePath(); mtx.fillStyle = "#f3f3ef59"; mtx.fill(); mtx.strokeStyle = "#142a4e"; mtx.lineWidth = 1.25; mtx.stroke();
-    if (rider?.pos && actif()) { mtx.beginPath(); mtx.arc(X(rider.pos[0]), Y(rider.pos[2]), 3.5, 0, 7); mtx.fillStyle = "#d8391d"; mtx.fill(); mtx.strokeStyle = "#f3f3ef"; mtx.lineWidth = 1.5; mtx.stroke(); }
+    mtx.beginPath(); c.forEach((p, i) => i ? mtx.lineTo(...p) : mtx.moveTo(...p)); mtx.closePath(); mtx.fillStyle = E.teinte("iSnow"); mtx.globalAlpha = nuit ? .16 : .35; mtx.fill(); mtx.globalAlpha = 1; mtx.strokeStyle = E.teinte(nuit ? "iSnow" : "iInk"); mtx.lineWidth = 1.25; mtx.stroke();
+    if (rider?.pos && actif()) { mtx.beginPath(); mtx.arc(X(rider.pos[0]), Y(rider.pos[2]), 3.5, 0, 7); mtx.fillStyle = E.teinte("iRoute"); mtx.fill(); mtx.strokeStyle = E.teinte("iSnow"); mtx.lineWidth = 1.5; mtx.stroke(); }
   }
   mini.addEventListener("pointerdown", e => { const r = mini.getBoundingClientRect(), s = orbit(); fly({ x: ((e.clientX - r.left) / r.width - .5) * W, z: ((e.clientY - r.top) / r.height - .5) * D, dist: Math.max(4, s.radius), pol: s.phi, az: s.theta }, 500); if (rider) rider.free = true; });
 
@@ -195,7 +195,7 @@ window.makeMap = (() => {
   }
   function size() { const r = stage.getBoundingClientRect(); vw = Math.round(r.width) || 1; vh = Math.round(r.height) || 1; E.dim(vw, vh); cam.aspect = vw / vh; offset(); }
   new ResizeObserver(size).observe(stage); size();
-  function theme() { const t = document.documentElement.dataset.theme; E.sombre(t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches); base = null; dirty = true; }
+  function theme() { const t = document.documentElement.dataset.theme; E.sombre(nuit = t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches); base = null; dirty = true; }
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", theme); theme();
   const load = async onp => { await E.charger(onp); prete = true; base = null; mesurer(); if (rider) seek(rider.f); dirty = true; };
 
@@ -204,7 +204,7 @@ window.makeMap = (() => {
   requestAnimationFrame(loop);
   return {
     load, fit, goTo, zoom, turn, north, pan, setFlat, setPad, setLines, setMarks, setReperes, mesurer, setRider, seek, play, follow, vue, quitter, pause, stats, moteur: E, allure: () => VUES[vueM].ms, altAt: (a, b) => alt(...world(a, b)), onClick: f => clickCb = f, onView: f => { viewCb = f; dirty = true; }, hover: d => { if (hover !== d) { hover = d; dirty = true; } },
-    // Tirage des petites estampes (tools/estampes.js) : vue basse d'un lieu, tournée vers la plus belle montagne
+    // Tirage des images de lieux (tools/estampes.js) : vue basse d'un lieu, tournée vers la plus belle montagne
     tirage: o => { essaiSoir = 0; tirage = o; dirty = true; },
     portrait: (lat, lon, { km, pol = null, az = null, soir = 0, repere = false }) => { const [x, z] = world(lat, lon), r = km * KM; essaiSoir = soir; tween = null; E.loupe(repere ? km * .2 / (3.1 * E.taille(km, 0)) : 1); let best = null; for (let i = 0; i < 24; i++) { const a = az ?? i * Math.PI / 12, p = pol ?? 1.42, e = relief(r), y = yOf(alt(x, z)) * e + (repere ? .17 : .08) * km * KM; poseEssai(x, y, z, r, p, a); const c = essai.position, libre = !cache(c, x, alt(x, z), z, e) && c.y > yOf(alt(c.x, c.z)) * e + .03 * r; let m = 0; for (let k = -.18; k < .19; k += .06) for (let d = r * 1.4; d < 14; d += .3) { const X = c.x - Math.sin(a + k) * d, Z = c.z - Math.cos(a + k) * d; if (Math.abs(X) > W / 2 || Math.abs(Z) > D / 2) break; m = Math.max(m, (yOf(alt(X, Z)) * e - c.y) / d); } const n = Math.min(m, .22) * 8 + (libre ? 2 : 0); if (!best || n > best.n) best = { n, a, y, p }; if (az != null) break; } setCam(x, best.y, z, r, best.p, best.a); },
     poser: (lat, lon, dist, pol, az) => { const [x, z] = world(lat, lon); tween = null; setCam(x, yOf(alt(x, z)) * relief(dist), z, dist, pol, az); },

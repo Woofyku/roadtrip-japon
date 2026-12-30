@@ -45,7 +45,7 @@ test("boussole, mini-carte, échelle et vue à plat", async ({ app, page }) => {
   await page.locator("#flat").click(); await app.still(); expect((await app.view()).pol).toBeLessThan(.01); await page.locator("#flat").click(); await app.still(); expect((await app.view()).pol).toBeGreaterThan(.4);
 });
 test("rouler : la caméra suit et annonce ce qui vient", async ({ app, page }) => {
-  await app.open(); await app.day(5); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await expect(page.locator("#prochain p span")).toHaveText(/dans \d+ km/, { timeout: 12000 }); await expect(page.locator("#prochain .sceau")).toBeVisible(); const v = await app.view(); expect(v.riding).toBe(true); expect(v.vue).toBe("moto");
+  await app.open(); await app.day(5); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await expect(page.locator("#prochain p span")).toHaveText(/dans \d+ km/, { timeout: 12000 }); await expect(page.locator("#signe > *")).toBeVisible(); const v = await app.view(); expect(v.riding).toBe(true); expect(v.vue).toBe("moto");
   await page.locator("#prof").click({ position: { x: 5, y: 20 } }); expect((await app.view()).riding).toBe(false); await page.locator("#prof").focus(); await page.keyboard.press("End"); await expect(page.locator("#prochain")).toContainText(/Arrivée.*Matsumoto/); await page.keyboard.press("Escape"); await expect(page.locator("#day h2")).toHaveText("La grande route de crête");
 });
 test("rouler : trois points de vue", async ({ app, page }) => {
@@ -54,11 +54,14 @@ test("rouler : trois points de vue", async ({ app, page }) => {
 });
 test("rouler tout le voyage, puis ouvrir le jour traversé", async ({ app, page }) => {
   await app.open(); await page.getByRole("button", { name: "Rouler", exact: true }).first().click(); await expect(page.locator("#app")).toHaveAttribute("data-mode", "rouler"); await page.locator("#prof").focus(); await page.keyboard.press("End"); await page.keyboard.press("ArrowLeft"); await expect(page.locator("#where span")).toHaveText(/sur 1.145/);
-  await expect(page.locator("#enseigne .jour")).toHaveText("十二日目"); await page.getByRole("button", { name: "Jour", exact: true }).click(); await expect(page.locator("#day h2")).toHaveText("Descendre sur Osaka");
+  await expect(page.locator("#prochain small")).toContainText("Jour 12"); await expect(page.locator("#signe .panneau")).toHaveText("12"); await page.getByRole("button", { name: "Jour", exact: true }).click(); await expect(page.locator("#day h2")).toHaveText("Descendre sur Osaka");
 });
-test("chaque journée a son estampe, lue de droite à gauche", async ({ app, page }) => {
-  await app.open(); const r = await page.locator(".row img").evaluateAll(l => l.map(i => [i.getAttribute("src"), i.getBoundingClientRect().left])); expect(r).toHaveLength(13); expect(new Set(r.map(x => x[0])).size).toBe(13); for (let i = 1; i < r.length; i++) expect(r[i][1]).toBeLessThan(r[i - 1][1]); await expect(app.row(4).locator(".cart")).toHaveText("本栖湖");
+test("chaque journée a son image, lue de droite à gauche", async ({ app, page }) => {
+  await app.open(); const r = await page.locator(".row img").evaluateAll(l => l.map(i => [i.getAttribute("src"), i.getBoundingClientRect().left])); expect(r).toHaveLength(13); expect(new Set(r.map(x => x[0])).size).toBe(13); for (let i = 1; i < r.length; i++) expect(r[i][1]).toBeLessThan(r[i - 1][1]); await expect(app.row(4)).toContainText("4. Lac Motosu");
   await app.row(4).hover(); await expect(page.locator("#sum")).toHaveText(/Tourner autour du Fuji, mar. 18 mai, 84.km/); await page.mouse.move(600, 300); await expect(page.locator("#sum")).toHaveText(/13 jours/);
+});
+test("le panneau porte le numéro du jour, les activités les mêmes numéros que la carte", async ({ app, page }) => {
+  await app.open(); await app.day(4); await expect(page.locator(".dt .panneau")).toHaveText("4"); const carte = await page.locator(".pin.spot").evaluateAll(l => l.map(e => [e.querySelector(".pt").textContent, e.getAttribute("aria-label")]).sort()), liste = await page.locator(".act:not(.nu)").evaluateAll(l => l.map(e => [e.querySelector(".num").textContent, e.querySelector(".t").textContent.replaceAll("\u00a0", " ")]).sort()); expect(liste.length).toBe(3); expect(liste).toEqual(carte);
 });
 test("une idée s'ajoute au bon jour", async ({ app, page }) => {
   await app.open(); await page.locator("#ideas").click(); await page.locator(".pin.idea[aria-label='Kamakura']").dispatchEvent("click"); await expect(page.locator("#pick button.btn")).toHaveText("Ajouter au jour 3"); await page.locator("#pick button.btn").click(); await expect.poll(async () => (await app.doc(3)).stops).toEqual(["enoshima", "kamakura", "hakone"]);
