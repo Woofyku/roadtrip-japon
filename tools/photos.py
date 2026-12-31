@@ -14,6 +14,7 @@ lieux = json.loads(subprocess.run(['node', '-e', 'const {TEMPLATES,PLACES}=requi
 def cadre(im, r, x, y):
     w, h = im.size; W, H = (h * r, h) if w > h * r else (w, w / r); return im.crop((round((w - W) * x), round((h - H) * y), round((w - W) * x + W), round((h - H) * y + H)))
 os.makedirs(os.path.join(site, 'photos', 'p'), exist_ok=True); out = {}
+deja = json.loads(open(os.path.join(site, 'photos.js')).read().split('window.PHOTOS = ', 1)[1].rstrip().rstrip(';'))  # une photo absente de choix.json garde sa version actuelle
 def ecrire(k):
     c = choix[k]; im = ImageOps.exif_transpose(Image.open(os.path.join(src, c['f']))).convert('RGB'); x, y = c.get('x', .5), c.get('y', .5)
     grande, vue = os.path.join(site, 'photos', k + '.webp'), cadre(im, 1.5, x, y).resize((960, 640), Image.LANCZOS)
@@ -24,7 +25,10 @@ def ecrire(k):
 with ThreadPoolExecutor(4) as t: list(t.map(ecrire, [k for k in fiches if k in choix]))
 for k, f in fiches.items():
     c = choix.get(k)
-    if not c: print('sans photo :', k); continue
+    if not c:
+        if k in deja: out[k] = deja[k]
+        else: print('sans photo :', k)
+        continue
     p = next((lieux['t'][t] for t in f.get('t', []) if t in lieux['t']), None) or next((lieux['e'][e] for e in f.get('e', [])), None)
     out[k] = {**{n: f[n] for n in 'dte' if n in f}, **({'p': p} if p else {}), 'a': c['a'], 'l': c['l'], **({'u': c['u']} if c.get('u') else {}), 's': c['s']}
 with open(os.path.join(site, 'photos.js'), 'w') as o:

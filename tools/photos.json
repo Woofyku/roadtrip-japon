@@ -67,5 +67,11 @@
  "toba": {"d": "Baie de Toba", "e": ["toba"]},
  "kusatsu": {"d": "Yubatake, la source de Kusatsu", "e": ["kusatsu"]},
  "shibu": {"d": "Shibu Onsen", "e": ["shibu"]},
- "nikko": {"d": "Sanctuaire Nikko Toshogu", "e": ["nikko"]}
+ "nikko": {"d": "Sanctuaire Nikko Toshogu", "e": ["nikko"]},
+ "aquarium-enoshima": {"d": "Aquarium d'Enoshima, face à la mer", "t": ["Aquarium d'Enoshima"]},
+ "musee-kubota": {"d": "Entrée du musée Itchiku Kubota", "t": ["Musée Itchiku Kubota"]},
+ "katakurakan": {"d": "Thermes de Katakurakan à Suwa", "t": ["Bain de Katakurakan"]},
+ "musee-matsumoto": {"d": "Musée d'art de Matsumoto et les pois de Yayoi Kusama", "t": ["Musée d'art de Matsumoto"]},
+ "hirayu": {"d": "Toits de Hirayu Onsen sous les montagnes", "t": ["Bains de Hirayu no Mori"]},
+ "takayama-jinya": {"d": "Porte de Takayama Jinya", "t": ["Takayama Jinya"]}
 }
