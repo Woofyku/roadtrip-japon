@@ -1,0 +1,66 @@
+// Plan B pluie : lieux à l'abri relevés en décembre 2026, à revérifier avant de partir.
+// lieux : d détail, min durée, y prix en yens, de et a première et dernière arrivée, ou étape où il se trouve faute de position, ferme jours de fermeture (0 dimanche, 1 lundi...), quand l'horaire en toutes lettres.
+// actes : ce qui remplace une activité (dans l'ordre de préférence), ou la raison de s'en passer. jours : conseil de route, heure de départ [du modèle, sous la pluie] (go), et étapes raccourcies (stops) si elles sont encore celles du modèle (si).
+window.ABRIS = {
+  lieux: {
+    "Musée national de Tokyo": { d: "Sabres, armures et estampes, dans le parc d'Ueno", lat: 35.7191, lon: 139.7758, min: 100, y: 1000, de: "9:30", a: "16:30", ferme: [1], quand: "De 9:30 à 17:00", src: "https://www.museum.or.jp/museum/2466" },
+    "teamLab Planets": { d: "Installations de lumière et d'eau, pieds nus. Billet en ligne, fermeture annoncée courant 2027", lat: 35.6494, lon: 139.7897, min: 90, y: 3800, de: "9:00", a: "20:30", quand: "De 9:00 à 22:00 au moins", src: "https://hinodenotes.com/teamlab-planets-tokyo-2026/" },
+    "Aquarium d'Enoshima": { d: "Méduses et baie de Sagami, face à la mer", lat: 35.3101, lon: 139.4795, min: 90, y: 2800, de: "9:00", a: "16:00", quand: "De 9:00 à 17:00", src: "https://tabi-hikaku.com/kamakura-enoshima-aquarium.html" },
+    "Bains de Tenzan": { d: "Bassins en bois et en pierre à Hakone-Yumoto. Tatouages : demande avant d'entrer", lat: 35.225, lon: 139.0887, min: 90, y: 1450, de: "9:00", a: "22:00", quand: "De 9:00 à 23:00", src: "https://japan-onsen-guide.com/en/onsen/hakone-tenzan/" },
+    "Musée Itchiku Kubota": { d: "Kimonos peints comme des paysages, au bord du lac Kawaguchi", lat: 35.5273, lon: 138.7598, min: 75, y: 1500, de: "10:00", a: "16:30", quand: "De 10:00 à 17:00", src: "https://www.itchiku-museum.com/museum/access.html" },
+    "Bains de Yurari": { d: "Bains au pied du Fuji, serviettes comprises", lat: 35.4763, lon: 138.6914, min: 120, y: 1500, de: "10:00", a: "20:00", quand: "De 10:00 à 21:00", src: "https://onsen.nifty.com/fujigoko-onsen/onsen002066/" },
+    "Bain de Katakurakan": { d: "Thermes à l'ancienne au bord du lac Suwa, bassin profond et galets sous les pieds", lat: 36.0483, lon: 138.1131, min: 75, y: 850, de: "10:00", a: "19:30", quand: "De 10:00 à 20:00, fermé les 2e et 4e mardis", src: "https://www.katakurakan.or.jp/natural_hot_spring/" },
+    "Musée d'art de Matsumoto": { d: "Yayoi Kusama dans sa ville natale", lat: 36.2317, lon: 137.9767, min: 90, y: 800, de: "9:00", a: "16:30", ferme: [1], quand: "De 9:00 à 17:00", src: "https://matsumoto-artmuse.jp/visit/information/" },
+    "Bains de Hirayu no Mori": { d: "Bassins dehors, dans la forêt : sous la pluie, c'est encore mieux", lat: 36.1892, lon: 137.5513, min: 120, y: 700, de: "10:00", a: "20:30", quand: "De 10:00 à 21:00", src: "https://www.hirayunomori.co.jp/" },
+    "Grotte de Hida": { d: "Longues galeries de calcaire, prends un pull", lat: 36.1844, lon: 137.4245, min: 75, y: 1100, de: "8:00", a: "17:00", quand: "De 8:00 à 17:00", src: "https://www.syonyudo.com/" },
+    "Takayama Jinya": { d: "Ancienne maison du gouverneur, tatamis et greniers à riz", lat: 36.1396, lon: 137.2576, min: 60, y: 500, de: "8:45", a: "16:30", quand: "De 8:45 à 17:00", src: "https://tabihime.com/spot/takayama-jinya/" },
+    "Maison Wada": { d: "Grande maison de chaume classée, à visiter de l'intérieur", lat: 36.2599, lon: 136.9076, min: 45, y: 400, de: "9:00", a: "16:30", quand: "De 9:00 à 17:00", src: "https://www.vill.shirakawa.lg.jp/1279.htm" },
+    "Atelier de faux plats": { d: "Fabrique ta tempura en cire chez Iwasaki. Réservation conseillée", ou: "gujo", min: 60, y: 800, de: "10:00", a: "15:00", ferme: [2], quand: "De 10:00 à 16:00, atelier jusqu'à 15:00", src: "https://iwasakimokei.com/" },
+    "La Collina": { d: "Pâtisserie au toit d'herbe : baumkuchen tiède, au sec", lat: 35.1487, lon: 136.0916, min: 60, y: 1000, de: "9:00", a: "17:00", quand: "De 9:00 à 18:00", src: "https://matcha-jp.com/en/place-master/3180" },
+    "Sanjusangen-do": { d: "Mille statues dorées alignées dans la pénombre", lat: 34.988, lon: 135.7718, min: 60, y: 600, de: "8:30", a: "16:30", quand: "De 8:30 à 17:00", src: "https://souda-kyoto.jp/guide/spot/sanjusangendo.html" },
+    "Musée du train de Kyoto": { d: "Des locomotives à vapeur au Shinkansen, sous un même toit", lat: 34.9865, lon: 135.7427, min: 120, y: 1500, de: "10:00", a: "16:30", ferme: [3], quand: "De 10:00 à 17:00", src: "https://kyoto-prefecture.org/en/railway-museum/" },
+    "Musée Reihokan": { d: "Les trésors des temples de Koyasan", lat: 34.2113, lon: 135.581, min: 60, y: 1300, de: "9:00", a: "16:30", quand: "De 9:00 à 17:00", src: "https://www.reihokan.or.jp/en/riyo/" },
+    "Musée de l'habitat d'Osaka": { d: "Une rue d'Edo grandeur nature, à l'intérieur d'un immeuble", lat: 34.7105, lon: 135.5114, min: 75, y: 600, de: "10:00", a: "16:30", ferme: [2], quand: "De 10:00 à 17:00", src: "https://www.osaka-angenet.jp/konjyakukan/faq" },
+    "Aquarium Kaiyukan": { d: "Requin-baleine et grands bassins du Pacifique. Créneau à réserver en ligne", lat: 34.6549, lon: 135.4289, min: 150, y: 3200, de: "10:00", a: "19:00", quand: "De 10:00 à 20:00", src: "https://tabi-hikaku.com/osaka-kaiyukan.html" },
+    "Centre du patrimoine de Hongu": { d: "L'histoire des chemins de Kumano, face au sanctuaire. Entrée à confirmer", lat: 33.8386, lon: 135.7756, min: 45, y: 0, de: "9:00", a: "16:30", quand: "De 9:00 à 17:00", src: "https://livejapan.com/en/in-kansai/in-pref-wakayama/in-kumano-kodo_shingu_shirahama/spot-lj0009430" },
+    "Aquarium de Toba": { d: "Le seul dugong du Japon, à côté du ferry", lat: 34.4819, lon: 136.8454, min: 90, y: 2800, de: "9:30", a: "16:00", quand: "De 9:30 à 17:00", src: "https://tabi-hikaku.com/ise-toba.html" },
+    "Musée Chohachi": { d: "Reliefs de plâtre à regarder à la loupe, à Matsuzaki", lat: 34.7488, lon: 138.7766, min: 60, y: 500, de: "9:00", a: "16:30", ferme: [4], quand: "De 9:00 à 17:00", src: "https://www.izu-matsuzaki.com/pages/69/" }
+  },
+  actes: {
+    "Yanaka Ginza": { abris: ["Musée national de Tokyo"] }, "Meiji-jingu": { abris: ["teamLab Planets"] },
+    "Route 134 le long de la mer": { abris: ["Aquarium d'Enoshima"] }, "Musée en plein air de Hakone": { sans: "Les sculptures sont presque toutes dehors" }, "Torii dans le lac Ashi": { abris: ["Bains de Tenzan"] },
+    "Route de crête au-dessus du lac Ashi": { sans: "Brouillard et vent sur la crête" }, "Pagode Chureito": { abris: ["Musée Itchiku Kubota"] }, "Rive nord-ouest du lac Motosu": { abris: ["Bains de Yurari"] },
+    "Pause à Kirigamine": { abris: ["Bain de Katakurakan"] }, "Plateau d'Utsukushigahara": { abris: ["Musée d'art de Matsumoto"] },
+    "Kamikochi en bus": { abris: ["Bains de Hirayu no Mori"] }, "Téléphérique de Shin-Hotaka": { sans: "Rien à voir dans les nuages" },
+    "Quartier de Sanmachi": { abris: ["Takayama Jinya"] }, "Hida no Sato": { abris: ["Grotte de Hida"] },
+    "Belvédère d'Ogimachi": { abris: ["Maison Wada"] }, "Château de Gujo Hachiman": { abris: ["Atelier de faux plats"] },
+    "Canaux d'Omihachiman": { abris: ["La Collina"] }, "Route 162": { abris: ["Sanjusangen-do"] }, "Hameau de Kayabuki no Sato": { abris: ["Musée du train de Kyoto"] },
+    "Montée vers Koyasan": { abris: ["Musée Reihokan"] }, "Garan et temple Kongobu-ji": { abris: ["Musée Reihokan"] },
+    "Shinsekai": { abris: ["Aquarium Kaiyukan"] }, "Château d'Osaka": { abris: ["Musée de l'habitat d'Osaka"] },
+    "Koya-Ryujin Skyline": { sans: "Virages mouillés à 1 000 m : roule sans t'arrêter" }, "Grand torii d'Oyunohara": { abris: ["Centre du patrimoine de Hongu"] },
+    "Phare du cap Irago": { abris: ["Aquarium de Toba"] }, "Dunes de Nakatajima": { sans: "Sable trempé et vent du large" },
+    "Coucher de soleil à Dogashima": { abris: ["Musée Chohachi"] }, "Plage de Shirahama, à Shimoda": { sans: "Pas un jour de plage" }
+  },
+  jours: {
+    "Atterrir en douceur": { dit: "Les galeries d'Asakusa sont couvertes, et Senso-ji se vide sous la pluie" },
+    "Tokyo à pied": { go: ["8:00", "8:30"], dit: "Shimokitazawa se fait de café en café" },
+    "Sortir par l'océan": { dit: "Première sortie : garde de la marge et monte à Hakone par la route 1" },
+    "Tourner autour du Fuji": { dit: "Passe par la vallée de Gotemba plutôt que par la crête. Les lacs restent frais, prévois une couche chaude" },
+    "La grande route de crête": { si: ["venus", "matsumoto"], stops: ["matsumoto"], dit: "La Venus Line passe dans les nuages : prends la vallée par Suwa" },
+    "Bains au pied des 3 000 m": { go: ["8:00", "9:00"], dit: "Prends le tunnel d'Abo, pas l'ancien col. Les bains en plein air se font très bien sous la pluie" },
+    "Pause à Takayama": { dit: "Descente courte : pars après la grosse averse" },
+    "Toits de chaume et rivières": { dit: "Longs tunnels entre Takayama et Shirakawa-go : visière propre et feux allumés" },
+    "Le lac Biwa, puis Kyoto": { dit: "Le château de Hikone se visite à l'intérieur, chaussures à la main" },
+    "Kyoto à l'aube, Miyama l'après-midi": { si: ["miyama", "kyoto"], stops: ["kyoto"], dit: "Laisse la moto à l'hôtel : Fushimi Inari sous la pluie est presque vide" },
+    "Des daims aux moines": { dit: "La montée vers Koyasan est serrée : arrive avant 17:00. Okunoin dans la brume vaut la sortie" },
+    "Descendre sur Osaka": { dit: "Descends par la route 480, plus large, et garde une heure de marge pour rendre la moto" },
+    "Kiffer Osaka": { dit: "Le marché Kuromon et les bars de Tenma sont sous des galeries couvertes" },
+    "Nara, puis Osaka": { dit: "Le Todai-ji se visite à l'abri, et Dotonbori a ses galeries couvertes" },
+    "Dormir chez les moines": { dit: "La route de Koyasan est serrée : arrive avant 17:00" },
+    "Les crêtes de Kii": { dit: "Crête exposée : si une alerte pluie est en cours, attends qu'elle soit levée" },
+    "Cascade et côte de Kumano": { dit: "La cascade de Nachi est plus belle après la pluie, mais les marches glissent" },
+    "Traverser la baie": { dit: "Le ferry peut être annulé par grand vent : appelle avant de partir" },
+    "La côte ouest d'Izu": { dit: "Pas de coucher de soleil à attendre : arrive tôt et profite du bain de l'auberge" },
+    "Retour à Tokyo": { dit: "Long trajet mouillé : prends l'autoroute dès que possible, et compte une heure de plus" }
+  }
+};

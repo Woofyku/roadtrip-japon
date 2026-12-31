@@ -188,7 +188,7 @@ window.INFOS = {
       $(a("Ferry Toba-Irago", "Environ 55 minutes, motos acceptées", 34.4870, 136.8440), { min: 40 }),
       $(a("Phare du cap Irago", "Courte marche au bord de l'eau", 34.5795, 137.0160), { min: 40, fort: true }),
       $(a("Dunes de Nakatajima", "Au coucher du soleil", 34.6640, 137.7340), { min: 60, h: "17:45" }),
-      $(a("Musée Suzuki ou Yamaha", "Réservation et jours d'ouverture à vérifier"), { min: 90 })
+      $(a("Musée Suzuki ou Yamaha", "Réservation et jours d'ouverture à vérifier"), { min: 90, ou: "hamamatsu" })
     ]),
     day("8:00", "La côte ouest d'Izu", ["dogashima"], "Minshuku face à la mer", [
       $(a("Shuzenji", "Bambous et bain de pieds", 34.9710, 138.9280), { min: 75 }),

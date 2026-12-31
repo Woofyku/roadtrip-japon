@@ -6,14 +6,16 @@
   let store0 = null; try { store0 = localStorage; } catch (e) { /* stockage interdit */ }
   const say = t => { $("msg").textContent = t; $("msg").hidden = !t; };
   const st = createStore({ onChange: changed, say, storage: store0 });
-  const place = C.places(PLACES, () => st.S.places), leg = C.router(LEGS, place), plan = () => C.plan(st.S.days, place, leg);
+  const place = C.places(PLACES, () => st.S.places), leg = C.router(LEGS, place), tri = days => C.plan(days, place, leg);
+  // Un jour en plan B est remplacé par sa version à l'abri partout, sauf pendant qu'on le modifie : là, on touche au vrai programme
+  let vuPour = ""; const enCours = () => edit ? sel : "", plan = () => { vuPour = enCours(); const L = tri(st.S.days), B = L.filter(d => d.pluie && d.id !== vuPour); return B.length ? tri({ ...st.S.days, ...Object.fromEntries(B.map(d => [d.id, PLUIE.jour(st.S.days[d.id], ABRIS, C.dateAt(st.S.meta.start, d.n - 1))])) }) : L; }, frais = () => { if (vuPour !== enCours()) P = plan(); };
   let sel = null, edit = false, ideas = false, picking = null, P = [], started = false, seen = "", mode = "voyage", connu = null, affiches = {};
   const narrow = matchMedia("(max-width:780px)"), cur = () => P.find(d => d.id === sel), D = () => st.S.days[sel];
   const dshort = i => C.dateAt(st.S.meta.start, i)?.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) || "Jour " + (i + 1);
   const last = d => d.st.length ? place(d.st[d.st.length - 1]).name : "";
   const nb = (n, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f/g, "\u00a0"), km = n => nb(n) + "\u00a0km";
   // L'horaire d'un jour, recalculé quand le programme change (plan() donne alors de nouveaux objets)
-  const conseil = C.conseils(TEMPLATES, INFOS, FORTS), soleil = (d, k = 0) => { const p = place(d.st[d.st.length - 1]) || place(d.from) || place("tokyo"); return C.soleil(p.lat, p.lon, C.dateAt(st.S.meta.start, d.n - 1 + k)); };
+  const modele = C.conseils(TEMPLATES, INFOS, FORTS), conseil = { go: modele.go, act: t => { const c = modele.act(t); return c.t ? c : { info: PLUIE.info(ABRIS, t) }; } }, soleil = (d, k = 0) => { const p = place(d.st[d.st.length - 1]) || place(d.from) || place("tokyo"); return C.soleil(p.lat, p.lon, C.dateAt(st.S.meta.start, d.n - 1 + k)); };
   const horaires = new WeakMap(), H = d => { if (!horaires.has(d)) horaires.set(d, C.horaire(d, place, conseil, soleil(d))); return horaires.get(d); };
   // Essence de tout le voyage : le réservoir se suit d'un jour à l'autre
   const portee = () => R.autonomie(st.S.meta.autonomie); let plein = {}; const essence = d => { const a = portee(); if (plein.P !== P || plein.a !== a) plein = { P, a, e: R.essence(P, ESSENCE, a) }; return plein.e.get(d.id) || { stations: [], pleins: [], trous: [] }; };
@@ -35,7 +37,7 @@
     const s = st.S.meta, a = C.dateAt(s.start, 0), b = C.dateAt(s.start, P.length - 1), f = (d, o) => d.toLocaleDateString("fr-FR", o);
     $("sum").textContent = d ? [d.title || "Sans titre", dshort(d.n - 1), d.legs.length ? km(d.km) : "à pied"].join(", ") : P.length ? [P.length + (P.length > 1 ? " jours" : " jour"), km(P.reduce((t, d) => t + d.km, 0)), a && (a.getMonth() === b.getMonth() ? f(a, { day: "numeric" }) : f(a, { day: "numeric", month: "short" })) + " – " + f(b, { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(", ") : "";
   }
-  const rowHtml = d => `<span class="im">${image(affiches[d.id])}</span><b>${d.n}. ${esc(last(d) || "Libre")}</b><em>${d.legs.length ? (d.est ? "≈ " : "") + km(d.km) : "à pied"}</em><span class="vh">${esc(d.title || "Sans titre")}, ${esc(dshort(d.n - 1))}</span>`;
+  const rowHtml = d => `<span class="im">${image(affiches[d.id])}</span><b>${d.n}. ${esc(last(d) || "Libre")}</b><em>${d.legs.length ? (d.est ? "≈ " : "") + km(d.km) : "à pied"}${d.abri ? icon("umbrella") : ""}</em><span class="vh">${esc(d.title || "Sans titre")}, ${esc(dshort(d.n - 1))}${d.abri ? ", plan B pluie" : ""}</span>`;
   const listHtml = () => { $("days").innerHTML = P.map(d => `<li><button class="row" data-id="${esc(d.id)}">${rowHtml(d)}</button></li>`).join(""); };
   function templates(first) {
     $("tpl").hidden = false; $("tpl").innerHTML = `<h2>${first ? "Par où commencer" : "Repartir d'un modèle"}</h2><p>${first ? "Choisis un point de départ, tout se modifie ensuite" : "Un modèle remplace le programme actuel. Tu peux annuler juste après."}</p>` + Object.entries(TEMPLATES).map(([k, t]) => `<button class="opt" data-k="${k}"><b>${esc(t.name)}</b><span>${esc(t.info)}</span></button>`).join("");
@@ -48,12 +50,14 @@
     const stats = roule ? [["r", (d.est ? "≈ " : "") + km(d.km), C.hm(h.route) + " de route"], ["v", C.hm(h.surPlace), "sur place"], ["", C.heure(h.arrivee), noir ? "arrivée de nuit" : "à l'arrivée"]] : [["", "À pied", last(d)], ["v", C.hm(h.surPlace), "sur place"], ["", C.heure(h.fin), "fin du programme"]];
     return `${bar(d)}<div class="dt"><h2 tabindex="-1">${esc(d.title || "Sans titre")}</h2>${panneau(d.n)}</div>
      <div class="st">${stats.filter(x => x[0] !== "v" || h.surPlace).map(([k, a, b]) => `<p${noir && b === "arrivée de nuit" ? ` class="al"` : ""}><b>${esc(a)}</b><span>${k ? `<i class="cle ${k}"></i>` : ""}${esc(b)}</span></p>`).join("")}</div>
-     ${h.items.length > 2 ? frise(d, h, s) : ""}
+     ${eau(d)}${h.items.length > 2 ? frise(d, h, s) : ""}
      ${d.note ? `<div class="memo">${icon("notebook-pen")}<p>${esc(C.lie(d.note))}</p></div>` : ""}
      <ol class="plan" aria-label="Déroulé de la journée">${deroule(d, h)}</ol>${depense(d)}
      <p class="src">Heures estimées, pauses comprises ; en gras, les heures fixes. Horaires d'ouverture relevés en décembre 2026 : touche-les pour les revérifier avant de partir.${roule ? ` Pleins prévus pour ${km(portee())} d'autonomie, en gardant un cinquième du réservoir. Stations relevées sur OpenStreetMap : certaines ferment le soir et le dimanche.` : ""}${credits(d)}</p>
      <div class="foot">${roule && !mapDead ? `<button class="btn pri" data-do="ride" aria-label="Rouler cette journée">${icon("play")}<span>Rouler<span class="grand"> cette journée</span></span></button><button class="btn carre" data-do="edit" aria-label="Modifier" title="Modifier">${icon("pencil")}</button>` : `<button class="btn pri" data-do="edit">${icon("pencil")}Modifier</button>`}${roule && fichiers ? `<button class="btn carre" data-do="gpx" aria-label="Fichier GPS de la journée" title="Fichier GPS de la journée">${icon("download")}</button>` : ""}${url ? `<a class="btn carre" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" title="Ouvrir dans Google Maps">${icon("external-link")}</a>` : ""}</div>`;
   }
+  // Plan B pluie : un interrupteur, puis ce qui change et le conseil de route
+  const eau = d => `<div class="eau${d.abri ? " oui" : ""}"><button role="switch" id="pluie" data-do="pluie" aria-checked="${!!d.abri}" ${st.ready ? "" : "disabled"}>${icon("cloud-rain")}<span>S'il pleut</span><i></i></button>${d.abri ? `<div><p>${[d.abri.change ? `${d.abri.change} visite${d.abri.change > 1 ? "s passent" : " passe"} à l'abri` : "Même programme", d.abri.detour ? "détour évité" : "", d.legs.length ? "route comptée 20\u00a0% plus longue" : ""].filter(Boolean).join(", ")}.${d.abri.dit ? ` ${esc(C.lie(d.abri.dit))}.` : ""}</p>${d.abri.sans.map(x => `<p>Laissé de côté : ${esc(x.t)}. ${esc(C.lie(x.dit))}.</p>`).join("")}<p><a href="https://www.jma.go.jp/bosai/en_nowc/" target="_blank" rel="noopener noreferrer">Radar de pluie du Japon</a></p></div>` : ""}</div>`;
   const depense = d => { const j = budget().jours.get(d.id), L = [["nuit", j.nuits], [j.compris ? "repas en plus" : "repas", j.repas], ["visites", j.visites], ["essence et péages", j.route]].filter(x => x[1]); return `<button class="depense" data-do="budget">${icon("wallet")}<span><b>Environ ${eur(j.total)}</b><span>${L.map(([n, y]) => `${n}\u00a0${nb(Math.round(y / budget().taux))}`).join(", ")}</span></span>${icon("chevron-right")}</button>`; };
   // Les photos sont libres à condition de citer leur auteur : sous le plan de chaque jour, et sous la photo agrandie
   const auteur = k => { const p = PHOTOS[k]; return `<a href="${esc(p.s)}" target="_blank" rel="noopener noreferrer">${esc(p.a)}</a> (${p.u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener noreferrer">${esc(p.l)}</a>` : esc(p.l)})`; };
@@ -85,7 +89,7 @@
       if (x.k === "nuit") { const v = P[d.n], w = v && H(v), s = soleil(d, 1), q = [s && `soleil levé à ${C.heure(s.lever)}`, w && w.items.length > 1 && `${w.items[0].k === "depart" ? "départ" : C.lie(nomDe(v, w.items[0]))} à ${C.heure(w.items[0].at)}`].filter(Boolean).join(", "); return `<li class="nuit" id="l-${i}">${icon(/camping|tente|bivouac|cabane/i.test(d.night) ? "tent" : "moon")}<div><span class="t">${esc(C.lie(d.night || "Nuit à choisir"))}</span>${q ? `<p>Demain : ${esc(q)}</p>` : ""}</div></li>`; }
       const a = d.acts[x.i], ici = !!x.n, f = conseil.act(a.t).info, img = PH.act(a);
       return li(x, i, "act" + (a.ok ? " ok" : "") + (ici ? "" : " nu"), `<label title="Marquer comme fait"><input type="checkbox" id="k-${x.i}" data-ok="${x.i}" ${a.ok ? "checked" : ""} aria-label="Fait : ${esc(a.t)}">${ici ? numero(x.n) : `<i class="case"></i>`}</label>`,
-        `${ici ? `<button class="t" data-see="${x.i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}${f ? `<p class="inf">${icon("clock")}<a href="${esc(f.src)}" target="_blank" rel="noopener noreferrer" title="Revérifier à la source">${esc(C.lie(f.t))}</a></p>` : ""}${x.ferme === "tard" ? al(`Trop tard : arriver avant ${C.heure(C.enMin(f.a))}`) : x.ferme ? al(`Trop tôt : ouvre à ${C.heure(C.enMin(f.de))}`) : ""}${x.tard >= 10 ? al(`${C.hm(x.tard)} après l'heure fixée`) : ""}${img ? `<button class="${x === phare ? "vue" : "vig"}" data-photo="${x.i}" aria-label="Agrandir la photo : ${esc(a.t)}">${image(img, x === phare)}</button>` : ""}`, C.hm(x.min));
+        `${ici ? `<button class="t" data-see="${x.i}">${esc(C.lie(a.t))}</button>` : `<b class="t">${esc(C.lie(a.t))}</b>`}${a.d ? `<p>${esc(C.lie(a.d))}</p>` : ""}${a.abri ? `<p class="lieu">${icon("umbrella")}<span>Au lieu de : ${esc(C.lie(a.abri))}</span></p>` : ""}${f ? `<p class="inf">${icon("clock")}<a href="${esc(f.src)}" target="_blank" rel="noopener noreferrer" title="Revérifier à la source">${esc(C.lie(f.t))}</a></p>` : ""}${x.ferme === "tard" ? al(`Trop tard : arriver avant ${C.heure(C.enMin(f.a))}`) : x.ferme ? al(`Trop tôt : ouvre à ${C.heure(C.enMin(f.de))}`) : ""}${x.tard >= 10 ? al(`${C.hm(x.tard)} après l'heure fixée`) : ""}${img ? `<button class="${x === phare ? "vue" : "vig"}" data-photo="${x.i}" aria-label="Agrandir la photo : ${esc(a.t)}">${image(img, x === phare)}</button>` : ""}`, C.hm(x.min));
     }).join("");
   }
   // Point haut d'un morceau de route, et de toute la journée, une fois le relief chargé
@@ -94,6 +98,7 @@
   const hhmm = m => m === null ? "" : C.heure(m).padStart(5, "0"), DUREES = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360, 480];
   const duree = (a, i) => { const m = a.min ?? conseil.act(a.t).min ?? 45; return `<select class="in" id="m-${i}" data-a="min" data-i="${i}">${[...new Set([...DUREES, m])].sort((x, y) => x - y).map(v => `<option value="${v}"${v === m ? " selected" : ""}>${C.hm(v) || v + " min"}</option>`).join("")}</select>`; };
   const editHtml = d => `${bar(d)}<div class="ed">
+     ${d.pluie ? `<p class="hint">Tu modifies le programme par beau temps. Le plan B pluie revient quand tu as terminé.</p>` : ""}
      <div class="sec"><h3><label for="f-title">Titre</label></h3><input class="in" id="f-title" data-f="title" maxlength="200" value="${esc(d.title)}"></div>
      <div class="sec"><h3><label for="f-go">${d.legs.length ? "Heure de départ" : "Début de la journée"}</label></h3><input class="in court" type="time" id="f-go" data-f="go" value="${hhmm(C.enMin(d.go) ?? C.enMin(conseil.go(d.title)) ?? 540)}"></div>
      <div class="sec"><h3>Étapes, la dernière est la nuit</h3><ol class="chips">${d.st.map((s, i) => { const t = esc(place(s).name); return `<li><span>${t}</span>${i ? `<button class="ib" data-do="up" data-i="${i}" aria-label="Avancer ${t}">${icon("arrow-up")}</button>` : ""}<button class="ib" data-do="unstop" data-i="${i}" aria-label="Retirer ${t}">${icon("x")}</button></li>`; }).join("")}</ol>
@@ -107,6 +112,7 @@
   // Ne reconstruit pas un champ en cours de frappe, sauf demande explicite
   let stale = false;
   function panel(force) {
+    frais();
     const d = cur(), a = document.activeElement, typing = $("day").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== "checkbox";
     affiches = PH.jours(P, place, fort); summary(); if (!st.ready && !P.length) { $("tpl").hidden = true; } else if (!P.length) templates(true);
     $("home").hidden = !!d || !P.length; $("day").hidden = !d; if (!d) { listHtml(); return layout(); }
@@ -124,8 +130,8 @@
 
   function setMode(m) { if (mode === "rouler" && m !== "rouler") MAP.quitter(); mode = m; $("app").dataset.mode = m; for (const b of $("modes").children) b.setAttribute("aria-current", b.dataset.mode === m); $("menu").hidden = true; $("more").setAttribute("aria-expanded", false); $("prochain").hidden = m !== "rouler"; $("open").hidden = open || m === "rouler"; }
   function select(id, { from = sel, keepEdit = false } = {}) {
-    stopRide(); const old = P.find(d => d.id === from), d = P.find(x => x.id === id); if (!d) return home();
-    sel = connu = id; edit = keepEdit && edit; endPick(); setMode("jour"); panel(true); $("day").scrollTop = 0; swap($("day"), old && old.n > d.n ? "in-l" : "in-r"); drawMap(true);
+    stopRide(); if (!P.some(x => x.id === id)) return home();
+    sel = connu = id; edit = keepEdit && edit; frais(); const old = P.find(d => d.id === from), d = cur(); endPick(); setMode("jour"); panel(true); $("day").scrollTop = 0; swap($("day"), old && old.n > d.n ? "in-l" : "in-r"); drawMap(true);
     const near = !old || Math.abs(old.n - d.n) === 1, road = d.legs.flatMap(l => l.pts); view(d, { tour: old && near && road.length ? (old.n < d.n ? road : [...road].reverse()) : null }); $("day").querySelector("h2")?.focus({ preventScroll: true }); hot();
   }
   function home() { stopRide(); const was = sel; sel = null; edit = false; endPick(); setMode("voyage"); panel(true); drawMap(); overview(); if (was) [...document.querySelectorAll(".row")].find(r => r.dataset.id === was)?.focus({ preventScroll: false }); fil(); hot(); }
@@ -200,7 +206,7 @@
     if (!run) return; if (riding) return stopRide(); if (mode !== "rouler") entrer(); riding = true; mark(); if (run.f >= 1) scrub(0);
     MAP.play(Math.max(10000, run.km * MAP.allure()) / speed, f => { run.f = f; paint(); }, () => { stopRide(); paint(); });
   }
-  function entrer() { edit = false; endPick(); setMode("rouler"); setVue(sel ? "moto" : "large", false); drawMap(); layout(); paint(); }
+  function entrer() { edit = false; frais(); endPick(); setMode("rouler"); setVue(sel ? "moto" : "large", false); drawMap(); layout(); paint(); }
   function setVue(v, go = true) { vue = v; $("app").dataset.vue = v; for (const b of $("vues").children) b.setAttribute("aria-pressed", b.dataset.vue === v); MAP.vue(v); if (!go) return; if (riding) { stopRide(); ride(); } MAP.follow(); }
   // Les trois vues : revenir de la lecture au jour qu'on traversait
   function aller(m) {
@@ -268,7 +274,8 @@
   const act = {
     budget: () => ouvrirBudget(),
     gpx: () => { const f = gpxDe(cur()); enregistrer([f], f[0].slice(0, -4)); },
-    fold: () => fold(false), ride, prev: () => step(-1), next: () => step(1), edit: () => { edit = true; panel(true); $("day").scrollTop = 0; hot(); }, heure: () => { act.edit(); $("f-go").focus(); }, done: () => { edit = false; panel(true); $("day").scrollTop = 0; hot(); },
+    fold: () => fold(false), ride, prev: () => step(-1), next: () => step(1), edit: () => { edit = true; panel(true); if (D().pluie) drawMap(); $("day").scrollTop = 0; hot(); }, heure: () => { act.edit(); $("f-go").focus(); }, done: () => { edit = false; panel(true); if (D().pluie) drawMap(); $("day").scrollTop = 0; hot(); },
+    pluie: () => { const oui = !D().pluie; change(() => { const { pluie, ...d } = D(); st.S.days[sel] = oui ? { ...d, pluie: true } : d; }); reframe(); },
     unstop: i => { change(() => D().stops = cur().st.filter((_, k) => k !== i)); reframe(); }, up: i => { change(() => { const a = [...cur().st];[a[i - 1], a[i]] = [a[i], a[i - 1]]; D().stops = a; }); reframe(); },
     pick: () => newPlace($("f-stop").value.trim()), unact: i => { change(() => D().acts.splice(i, 1)); toast("Activité supprimée"); },
     loc: i => { const id = sel; pickOn(D().acts[i].t || "Activité", (lat, lon) => change(() => { const a = st.S.days[id]?.acts[i]; if (a) Object.assign(a, { lat, lon }); })); },
@@ -285,7 +292,7 @@
   });
   $("day").addEventListener("input", e => {
     const t = e.target, q = t.dataset; if (!D()) return; if (t.id === "f-stop") return suggest(t.value); if (t.id === "f-act") return hot();
-    if (q.ok) change(() => D().acts[q.ok].ok = t.checked); else if (q.f) change(() => D()[q.f] = q.f === "prix" ? C.cleanDay({ prix: t.value }).prix : t.value, `days/${sel}|${q.f}`); else if (q.a) change(() => D().acts[q.i][q.a] = q.a === "min" ? +t.value : q.a === "prix" ? C.cleanDay({ prix: t.value }).prix : t.value, `days/${sel}|${q.a}${q.i}`);
+    if (q.ok) change(() => D().acts[cur().acts[q.ok].o ?? q.ok].ok = t.checked); else if (q.f) change(() => D()[q.f] = q.f === "prix" ? C.cleanDay({ prix: t.value }).prix : t.value, `days/${sel}|${q.f}`); else if (q.a) change(() => D().acts[q.i][q.a] = q.a === "min" ? +t.value : q.a === "prix" ? C.cleanDay({ prix: t.value }).prix : t.value, `days/${sel}|${q.a}${q.i}`);
   });
   $("day").addEventListener("focusin", e => { if (e.target.id === "f-stop") suggest(e.target.value); else if (!e.target.closest(".sug")) { const b = document.querySelector(".sug"); if (b) b.hidden = true; } });
   $("day").addEventListener("focusout", () => setTimeout(() => { if (stale && !$("day").contains(document.activeElement)) panel(true); }, 150));

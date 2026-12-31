@@ -1,0 +1,31 @@
+const test = require("node:test"), assert = require("node:assert/strict");
+const C = require("../../site/core.js"), W = require("../../site/pluie.js"), B = require("../../site/budget.js"), R = require("../../site/route.js"), S = require("../helpers/site.js"), X = S.ABRIS;
+const place = C.places(S.PLACES, () => ({})), leg = C.router(S.LEGS, place), T = S.TEMPLATES, tous = Object.values(T).flatMap(t => t.days), titres = new Set(tous.flatMap(d => d.acts.map(a => a.t)));
+const X0 = { lieux: { Musée: { d: "x", lat: 35, lon: 139, min: 60, y: 500, ferme: [1] }, Bain: { d: "y", lat: 35, lon: 139.1, min: 90, y: 0 } }, actes: { Plage: { abris: ["Musée", "Bain"] }, Belvédère: { abris: ["Bain"] }, Sommet: { sans: "Dans les nuages" } }, jours: { J: { si: ["a", "b"], stops: ["b"], dit: "Reste en ville" } } };
+const J0 = { title: "J", stops: ["a", "b"], pluie: true, acts: [{ t: "Plage", ok: true }, { t: "Sommet" }, { t: "Temple", prix: 3 }] }, lundi = new Date(2027, 4, 17), mardi = new Date(2027, 4, 18);
+test("sans pluie, le jour est rendu tel quel", () => { const d = { ...J0, pluie: undefined }; assert.equal(W.jour(d, X0, mardi), d); assert.equal(W.jour({ ...J0, pluie: "oui" }, X0, mardi).abri, undefined); });
+test("les activités exposées passent à l'abri, les autres restent", () => { const r = W.jour(J0, X0, mardi); assert.deepEqual(r.acts.map(a => [a.t, a.o, a.abri]), [["Musée", 0, "Plage"], ["Temple", 2, undefined]]); assert.equal(r.acts[0].ok, true); assert.equal(r.acts[0].prix, 500); assert.equal(r.acts[1].prix, 3); assert.deepEqual(r.abri.sans, [{ t: "Sommet", dit: "Dans les nuages" }]); });
+test("un lieu fermé ce jour-là laisse la place au suivant", () => assert.equal(W.jour(J0, X0, lundi).acts[0].t, "Bain"));
+test("jamais deux fois le même abri ; sans abri libre, l'activité reste", () => { const r = W.jour({ ...J0, acts: [{ t: "Plage" }, { t: "Belvédère" }] }, X0, lundi); assert.deepEqual(r.acts.map(a => a.t), ["Bain", "Belvédère"]); });
+test("le détour n'est évité que si les étapes sont celles du modèle", () => { assert.deepEqual(W.jour(J0, X0).stops, ["b"]); const r = W.jour({ ...J0, stops: ["a", "c", "b"] }, X0); assert.deepEqual(r.stops, ["a", "c", "b"]); assert.equal(r.abri.detour, false); });
+test("départ décalé, sauf si l'heure a été choisie à la main", () => { const Y = { ...X0, jours: { J: { go: ["8:00", "9:00"], dit: "x" } } }, go = g => W.jour({ ...J0, go: g }, Y).go; assert.equal(go(undefined), "9:00"); assert.equal(go("8:00"), "9:00"); assert.equal(go("7:15"), "7:15"); });
+test("un peu en avance, on attend l'ouverture de l'abri", () => { const d = { ...C.plan({ a: { pos: 0, stops: ["tokyo"], go: "8:00", acts: [{ t: "M", lat: 35.7, lon: 139.79, min: 60, h: "", abri: "x" }] } }, place, leg)[0] }, h = C.horaire(d, place, { act: () => ({ info: { de: "9:00", a: "17:00" } }), go: () => null }); const x = h.items.find(x => x.k === "act"); assert.equal(x.at, 540); assert.equal(x.ferme, ""); });
+test("le jour enregistré n'est pas touché", () => { const d = structuredClone(J0); W.jour(d, X0, mardi); assert.deepEqual(d, J0); });
+test("titres piégés et données absentes", () => { for (const t of ["__proto__", "constructor", "toString"]) assert.equal(W.jour({ pluie: true, title: t, acts: [{ t }] }, X, mardi).acts[0].t, t); assert.deepEqual(W.jour({ pluie: true }, X, null).acts, []); });
+test("cleanDay garde la pluie, et seulement un vrai oui", () => { assert.equal(C.cleanDay({ pluie: true }).pluie, true); for (const v of [false, 1, "true", {}, null]) assert.equal("pluie" in C.cleanDay({ pluie: v }), false); });
+test("sous la pluie, la route prend 20 % de plus", () => { const P = C.plan({ a: { ...T.alpes.days[2], pos: 0 }, b: { ...T.alpes.days[4], acts: [], pos: 1 } }, place, leg), k = C.conseils(T); const sec = C.horaire(P[1], place, k).route, eau = C.horaire({ ...P[1], pluie: true }, place, k).route; assert.ok(Math.abs(eau / sec - W.LENT) < .05, eau + "/" + sec); });
+test("données : chaque activité et chaque jour visés existent, chaque abri est complet et sert", () => {
+  const vus = new Set(); for (const [t, r] of Object.entries(X.actes)) { assert.ok(titres.has(t), t); if (r.sans) continue; assert.ok(r.abris.length, t); for (const n of r.abris) { assert.ok(X.lieux[n], n); vus.add(n); } }
+  for (const [n, l] of Object.entries(X.lieux)) { assert.ok(vus.has(n), n + " ne sert pas"); assert.ok(l.d && l.quand && l.min > 0 && l.y >= 0 && /^https:\/\//.test(l.src), n); assert.ok(C.enMin(l.de) < C.enMin(l.a), n); if (l.ou) assert.ok(place(l.ou), n); else assert.ok(l.lat > 33 && l.lat < 37 && l.lon > 134.5 && l.lon < 140.5, n); assert.ok(!titres.has(n), n); }
+  for (const [t, j] of Object.entries(X.jours)) { const d = tous.find(d => d.title === t); assert.ok(d, t); assert.ok(j.dit, t); if (j.stops) { assert.deepEqual(d.stops, j.si, t); for (const s of j.stops) assert.ok(place(s), s); } }
+  for (const d of tous) assert.ok(X.jours[d.title], "pas de conseil : " + d.title);
+});
+for (const k of Object.keys(T)) test(`${k} : tout le voyage sous la pluie reste faisable`, () => {
+  const debut = "2027-05-15", eau = T[k].days.map((d, i) => ["j" + (10 + i), W.jour({ ...C.cleanDay({ ...d, pluie: true }), pos: i }, X, C.dateAt(debut, i))]), P = C.plan(Object.fromEntries(eau), place, leg), kk = C.conseils(T), conseil = { go: kk.go, act: t => kk.act(t).t ? kk.act(t) : { info: W.info(X, t) } };
+  P.forEach((d, i) => {
+    const p = place(d.st.at(-1)), s = C.soleil(p.lat, p.lon, C.dateAt(debut, i)), h = C.horaire(d, place, conseil, s), jour = C.dateAt(debut, i).getDay();
+    for (const x of h.items) if (x.k === "act") { const a = d.acts[x.i]; if (a.abri) { assert.equal(x.ferme, "", `jour ${d.n}, ${a.t} à ${C.heure(x.at)}`); assert.ok(!(X.lieux[a.t].ferme || []).includes(jour), a.t); if (!("lat" in a)) continue; const trk = C.track(d.legs.flatMap(l => l.pts)), q = trk ? trk.nearest([a.lat, a.lon]).km : C.hav([p.lat, p.lon], [a.lat, a.lon]); assert.ok(q <= (trk ? 12 : 15), `jour ${d.n}, ${a.t} à ${q.toFixed(1)} km`); } }
+    if (h.arrivee) assert.ok(h.arrivee <= s.coucher + 5, `jour ${d.n} : arrivée à ${C.heure(h.arrivee)}`);
+  });
+  assert.ok(B.budget(P, place, S.PRIX).total > 0); assert.ok(R.essence(P, S.ESSENCE, 250).size > 0);
+});

@@ -15,6 +15,7 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 - `core.js` : calculs sans interface (distances, programme, horaire de chaque jour, tracés, échelle)
 - `route.js` : pleins conseillés, tronçons sans station, fichiers GPS
 - `budget.js`, `prix.js` : budget du voyage, et les prix avec leur source
+- `pluie.js`, `abris.js` : plan B quand il pleut, et les lieux à l'abri avec leur source
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
 - `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
@@ -48,6 +49,12 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 - Essence d'après la consommation de la moto choisie, péages d'après les kilomètres d'autoroute de chaque tronçon (`tools/peages.py`), 10 % d'imprévus.
 - Le prix réel d'une nuit ou d'une visite se saisit dans « Modifier » et remplace l'estimation. Le vol et le taux de change se règlent dans la fenêtre Budget.
 
+## Plan B pluie
+
+- L'interrupteur « S'il pleut » de chaque jour remplace les activités exposées par un lieu à l'abri sur le trajet. L'horaire, la carte, le budget et le fichier GPS suivent. Seul `pluie: true` est enregistré : le programme d'origine ne change pas.
+- `abris.js` tient les lieux (horaires et prix relevés en décembre 2026, positions OpenStreetMap), ce qu'ils remplacent, et un conseil de route par jour. Un lieu fermé ce jour-là de la semaine n'est pas proposé.
+- La route est comptée 20 % plus longue sous la pluie : c'est une estimation.
+
 ## Photos
 
 Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacune garde la licence choisie par son auteur (CC0, domaine public, CC BY ou CC BY-SA), différente de celle du code. `photos.js` donne pour chaque fichier l'auteur, la licence et le lien vers l'original, et la page les affiche sous chaque journée et sous la photo agrandie. Elles ont été recadrées et réduites.
@@ -70,6 +77,7 @@ Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacu
 | Gestes au doigt | `npm run test:tactile` | `tests/browser` |
 | Essence et GPS | `npx playwright test route` | `tests/unit/route.test.js`, `tests/browser` |
 | Budget | `npx playwright test budget` | `tests/unit/budget.test.js`, `tests/browser` |
+| Plan B pluie | `npx playwright test pluie` | `tests/unit/pluie.test.js`, `tests/browser` |
 | Tout | `npm test` | |
 
 La première fois : `npm ci`, puis `npx playwright install chromium`.

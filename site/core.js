@@ -80,7 +80,7 @@
   function cleanDay(d) {
     d = d && typeof d === "object" ? d : {};
     return {
-      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }), ...prix(d.prix),
+      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }), ...prix(d.prix), ...(d.pluie === true ? { pluie: true } : {}),
       stops: Array.isArray(d.stops) ? d.stops.filter(s => typeof s === "string").slice(0, 40) : [],
       acts: Array.isArray(d.acts) ? d.acts.filter(a => a && typeof a === "object").slice(0, 200).map(a => ({ t: text(a.t), d: text(a.d), ...latlon(a.lat, a.lon), ok: !!a.ok, ...temporel(a), ...prix(a.prix) })) : []
     };
@@ -114,12 +114,12 @@
   // Étapes k : depart, route, trajet, etape, act, repas, libre, soir (coucher du soleil), nuit. at = heure, min = durée.
   function horaire(d, place, conseil, sol) {
     const legs = d.legs || [], t = track(legs.flatMap(l => l.pts)), PRES = 3, bouts = [], items = [], numeros = new Map(), pos = id => { const p = place(id); return p && [p.lat, p.lon]; };
-    if (t) { let n = -1, km = 0, min = 0; for (const l of legs) { n += l.pts.length; km += l.km; min += temps(l); bouts.push({ f: t.cum[n] / t.len, km, min, id: l.b, ferry: l.ferry }); } }
+    if (t) { let n = -1, km = 0, min = 0; for (const l of legs) { n += l.pts.length; km += l.km; min += temps(l) * (d.pluie && !l.ferry ? 1.2 : 1); bouts.push({ f: t.cum[n] / t.len, km, min, id: l.b, ferry: l.ferry }); } }
     const total = bouts.length ? bouts[bouts.length - 1].km : 0, entre = (x, de, vers) => { let p = { f: 0, km: 0, min: 0 }; for (const b of bouts) { if (x <= b[de]) return p[vers] + (b[vers] - p[vers]) * (b[de] > p[de] ? (x - p[de]) / (b[de] - p[de]) : 1); p = b; } return p[vers]; };
     // 1. Où se passe chaque activité, en km depuis le départ ; à moins de 3 km d'une étape, c'est l'étape
     const boucle = t && hav(pos(legs[0].a), pos(legs[legs.length - 1].b)) <= 6; let avant = 0;
     const acts = (d.acts || []).map((a, i) => {
-      const c = conseil?.act(a.t) || {}, p = latlon(a.lat, a.lon), o = { i, min: a.min ?? c.min ?? 45, h: enMin(a.h ?? c.h), info: c.info, p: p && [p.lat, p.lon], km: avant }, ou = a.ou ?? c.ou, e = ou && bouts.filter(b => b.id === ou).pop();
+      const c = conseil?.act(a.t) || {}, p = latlon(a.lat, a.lon), o = { i, min: a.min ?? c.min ?? 45, h: enMin(a.h ?? c.h), info: c.info, abri: !!a.abri, p: p && [p.lat, p.lon], km: avant }, ou = a.ou ?? c.ou, e = ou && bouts.filter(b => b.id === ou).pop();
       if (p && t) { const q = t.nearest(o.p); if (q.km <= 6) { o.km = entre(q.f, "f", "km"); if (boucle && (o.km <= 6 || o.km >= total - 6)) o.km = avant > PRES ? total : 0; } } else if (e) o.km = e.km;
       const b = [0, ...bouts.map(b => b.km)].reduce((x, y) => Math.abs(y - o.km) < Math.abs(x - o.km) ? y : x); if (Math.abs(b - o.km) <= PRES) o.km = b;
       avant = o.km; return o;
@@ -134,6 +134,7 @@
         const L = libres[0], F = fixes[0]; if (!repas && now >= 690 && now <= 870 && (L || F.h - now < 120)) manger((L || F).p);
         const a = F && (!L || now + trajet(L).min + L.min > F.h) ? fixes.shift() : libres.shift(), tr = trajet(a); if (tr.court) now += tr.min; else if (tr.min) note("trajet", tr.min, { km: tr.km, par: tr.par });
         if (a.h !== null && now < a.h) { if (a.h - now >= 20) note("libre", a.h - now); now = a.h; }
+        const ouvre = a.abri && a.info?.de ? enMin(a.info.de) - now : 0; if (ouvre > 0 && ouvre <= 90) { if (ouvre >= 20) note("libre", ouvre); else now += ouvre; }   // un peu en avance devant un abri : on attend l'ouverture
         const o = { i: a.i, tard: a.h !== null && now > a.h ? now - a.h : 0, fixe: a.h !== null, ferme: !a.info?.de ? "" : now < enMin(a.info.de) ? "tôt" : now > enMin(a.info.a) ? "tard" : "" }; if (a.p) numeros.set(a.i, o.n = ++n); note("act", a.min, o); ici = a.p || ici;
       }
     }
@@ -164,7 +165,7 @@
   // Photo d'une activité : par son titre, sinon par l'endroit si on l'a renommée. D'une étape : par son nom, sinon la plus proche.
   function photos(dict) {
     const titre = new Map(), etape = new Map(), lieux = {}; for (const [k, p] of Object.entries(dict || {})) { for (const t of p.t || []) titre.set(t, k); for (const e of p.e || []) etape.set(e, k); if (p.p) lieux[k] = p.p; }
-    const act = a => titre.get(a.t) || ("lat" in a ? proche(lieux, a.lat, a.lon, .4) : null), lieu = (id, p) => etape.get(id) || (p ? proche(lieux, p.lat, p.lon, 4) : null);
+    const act = a => a.abri ? titre.get(a.t) || null : titre.get(a.t) || ("lat" in a ? proche(lieux, a.lat, a.lon, .4) : null), lieu = (id, p) => etape.get(id) || (p ? proche(lieux, p.lat, p.lon, 4) : null);
     // Une par jour : le temps fort, sinon une autre activité, sinon la destination, sans répéter celle d'un autre jour
     const jours = (P, place, fort) => { const o = {}, pris = new Set(); for (const d of P) { const c = [...d.acts.filter(fort), ...d.acts.filter(a => !fort(a))].map(act).concat([...d.st].reverse().map(id => lieu(id, place(id)))).filter(Boolean), k = c.find(k => !pris.has(k)) || c[0] || null; o[d.id] = k; pris.add(k); } return o; };
     return { act, lieu, jours };
