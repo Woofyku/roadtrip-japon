@@ -172,5 +172,5 @@
     return { act, lieu, jours };
   }
 
-  return { enMin, heure, temps, conseils, horaire, soleil, proche, photos, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
+  return { clone: o => JSON.parse(JSON.stringify(o)), enMin, heure, temps, conseils, horaire, soleil, proche, photos, lie, esc, text, latlon, hav, bearing, compass, decode, scaleBar, zoomAt, frame, track, events, nextEvent, places, router, cleanDay, plan, mapsUrl, hm, dateAt };
 });

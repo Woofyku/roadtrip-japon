@@ -17,6 +17,7 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 - `budget.js`, `prix.js` : budget du voyage, et les prix avec leur source
 - `pluie.js`, `abris.js` : plan B quand il pleut, et les lieux à l'abri avec leur source
 - `detour.js`, `virages.js` : routes à virages, leurs tracés, péages et dates d'ouverture
+- `carnet.js` : carnet de voyage, notes et photos de chaque jour
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
 - `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
@@ -63,6 +64,14 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 - Une route fermée à la date du jour, ou interdite aux motos ce jour de la semaine, ne se choisit pas. Les jours fériés ne sont pas calculés : la page le rappelle.
 - Les dates d'ouverture changent chaque année avec la neige et les éboulements. Relevé de décembre 2026, source dans `tools/virages.json`. Pour ajouter une route : compléter ce fichier, puis `cd tools && python3 virages.py`, `essence.py` et `planches.py tuiles`.
 
+## Carnet de voyage
+
+- En bas de chaque jour : des notes et tes photos. Le bouton du livre, à côté du budget, les donne à lire à la suite. La première photo d'un jour devient sa vignette.
+- Les photos sont réduites sur l'appareil (2 048 px et une vignette de 480 px) puis gardées avec la page Claude. Cette réduction retire les données de l'appareil photo, position GPS comprise.
+- Ajouter ou effacer une photo demande d'ouvrir la page dans Claude avec le droit de la modifier. Ouverte ailleurs, la page garde seulement les notes, dans le navigateur.
+- Effacer une photo est définitif. Supprimer un jour du programme ne supprime pas ses notes : elles restent à la fin du carnet.
+- Aucune photo ni note personnelle n'est dans ce dépôt.
+
 ## Photos
 
 Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacune garde la licence choisie par son auteur (CC0, domaine public, CC BY ou CC BY-SA), différente de celle du code. `photos.js` donne pour chaque fichier l'auteur, la licence et le lien vers l'original, et la page les affiche sous chaque journée et sous la photo agrandie. Elles ont été recadrées et réduites.
@@ -87,6 +96,7 @@ Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacu
 | Budget | `npx playwright test budget` | `tests/unit/budget.test.js`, `tests/browser` |
 | Plan B pluie | `npx playwright test pluie` | `tests/unit/pluie.test.js`, `tests/browser` |
 | Routes à virages | `npx playwright test virages` | `tests/unit/virages.test.js`, `tests/browser` |
+| Carnet de voyage | `npx playwright test browser/carnet` | `tests/unit/carnet.test.js`, `tests/browser` |
 | Tout | `npm test` | |
 
 La première fois : `npm ci`, puis `npx playwright install chromium`.

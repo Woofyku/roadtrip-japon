@@ -20,7 +20,7 @@ test("lien Google Maps : une coordonnée ne peut pas injecter de paramètre", ()
   const P = C.plan({ a: { pos: 1, stops: ["x", "y"] } }, place, C.router(LEGS, place)); assert.equal(C.mapsUrl(P[0], place), "https://www.google.com/maps/search/?api=1&query=35.1,139");
 });
 
-const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js", "estampe.js", "objets.js", "photos.js", "essence.js", "route.js", "prix.js", "budget.js", "abris.js", "pluie.js", "virages.js", "detour.js", "tuiles/index.js", "style.css"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
+const ours = ["index.html", "core.js", "store.js", "map.js", "app.js", "icons.js", "data.js", "estampe.js", "objets.js", "photos.js", "essence.js", "route.js", "prix.js", "budget.js", "abris.js", "pluie.js", "virages.js", "detour.js", "carnet.js", "tuiles/index.js", "style.css"].map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]);
 test("code du site : ni eval, ni document.write, ni gestionnaire en ligne", () => { for (const [f, s] of ours) { assert.doesNotMatch(s, /\beval\s*\(|new Function|document\.write|javascript:/, f); if (f === "index.html") assert.doesNotMatch(s, /\son[a-z]+=/i); } });
 test("code du site : seules des adresses prévues", () => {
   const ok = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.google\.com|www\.openstreetmap\.org|www\.jma\.go\.jp|x\.com)$|^http:\/\/www\.w3\.org$/, sources = Object.values(INFOS).map(i => i.src);   // les sources des horaires ne sont que des liens

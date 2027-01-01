@@ -18,7 +18,7 @@
   <div id="marque" class="papier"><input id="title" aria-label="Titre du voyage" value="Roadtrip moto Japon" maxlength="120"><button class="ib" id="more" aria-label="Options du voyage" aria-expanded="false" aria-controls="menu"></button></div>
   <nav id="modes" class="papier seg" aria-label="Vues"><button data-mode="voyage">Voyage</button><button data-mode="jour">Jour</button><button data-mode="rouler">Rouler</button></nav>
  </header>
- <div id="menu" class="papier" hidden><label for="start">Départ<input type="date" id="start"></label><label for="auto">Autonomie de la moto<span class="km"><input type="number" id="auto" inputmode="numeric" min="80" max="600" step="10">km</span></label><button id="argent"></button><button id="add"></button><button id="undo" disabled></button><button id="mod"></button><button id="gpx" hidden></button>
+ <div id="menu" class="papier" hidden><label for="start">Départ<input type="date" id="start"></label><label for="auto">Autonomie de la moto<span class="km"><input type="number" id="auto" inputmode="numeric" min="80" max="600" step="10">km</span></label><button id="argent"></button><button id="lire2"></button><button id="add"></button><button id="undo" disabled></button><button id="mod"></button><button id="gpx" hidden></button>
   <p id="src">Relief : Terrain Tiles, AWS Open Data. Eaux, forêts et villes : Autorité d'information géospatiale du Japon (<span lang="ja">国土地理院</span>). Photos : Wikimedia Commons, auteurs cités dans chaque journée. <span id="srcroad"></span> Stations-service : © contributeurs OpenStreetMap. Temps en voiture et sans pause : compte un tiers de plus en montagne.</p></div>
  <div id="tpl" class="papier" hidden></div>
 
@@ -26,7 +26,7 @@
 
  <aside id="panel" aria-label="Programme">
   <button id="grip" aria-label="Agrandir ou réduire le programme"><i></i></button>
-  <div id="home"><div class="fil"><span id="bout"></span><p id="sum"></p><button id="cout" hidden></button><span id="debut"></span><button class="ib" id="plier" aria-label="Replier le programme"></button></div><ol id="days"></ol></div>
+  <div id="home"><div class="fil"><span id="bout"></span><p id="sum"></p><button id="cout" hidden></button><button id="lire" aria-label="Carnet de voyage" title="Carnet de voyage" hidden></button><span id="debut"></span><button class="ib" id="plier" aria-label="Replier le programme"></button></div><ol id="days"></ol></div>
   <div id="day" hidden></div>
   <p id="msg" role="status">Chargement du programme</p>
  </aside>
@@ -54,11 +54,12 @@
  <button id="open" class="papier" hidden></button>
  <div id="pick" class="papier" hidden><p><b></b><span></span></p><button class="btn pri"></button><button class="ib" id="pickx" aria-label="Fermer"></button></div>
 </main>
-<dialog id="photo" aria-labelledby="photo-t"><figure><img alt="" width="960" height="640" draggable="false"><figcaption><div><h2 id="photo-t"></h2><p></p></div><button class="btn" data-g="carte"></button></figcaption></figure>
+<dialog id="photo" aria-labelledby="photo-t"><figure><img alt="" width="960" height="640" draggable="false"><figcaption><div><h2 id="photo-t"></h2><p></p><input class="in" id="photo-dit" maxlength="300" placeholder="Légende" aria-label="Légende de la photo" hidden></div><button class="btn" data-g="effacer" hidden></button><button class="btn" data-g="carte"></button></figcaption></figure>
  <button class="ib papier" data-g="-" aria-label="Photo précédente"></button><button class="ib papier" data-g="+" aria-label="Photo suivante"></button><button class="ib papier" data-g="x" aria-label="Fermer"></button></dialog>
+<dialog id="carnet" aria-labelledby="carnet-t"><div class="dh"><h2 id="carnet-t" tabindex="-1">Carnet de voyage</h2><button class="ib" data-c="x" aria-label="Fermer"></button></div><div id="livre"></div></dialog>
 <dialog id="budget" aria-labelledby="budget-t"><div class="dh"><h2 id="budget-t" tabindex="-1">Budget</h2><button class="ib" data-b="x" aria-label="Fermer"></button></div><div id="compte"></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <script src="three.min.js"></script><script src="OrbitControls.js"></script>
 <script src="terrain.js"></script><script src="tuiles/index.js"></script><script src="legs.js"></script><script src="data.js"></script><script src="photos.js"></script><script src="essence.js"></script><script src="prix.js"></script><script src="abris.js"></script><script src="virages.js"></script>
-<script src="core.js"></script><script src="route.js"></script><script src="budget.js"></script><script src="pluie.js"></script><script src="detour.js"></script><script src="store.js"></script><script src="icons.js"></script><script src="objets.js"></script><script src="estampe.js"></script><script src="map.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="route.js"></script><script src="budget.js"></script><script src="pluie.js"></script><script src="detour.js"></script><script src="carnet.js"></script><script src="store.js"></script><script src="icons.js"></script><script src="objets.js"></script><script src="estampe.js"></script><script src="map.js"></script><script src="app.js"></script>
 </body></html>
