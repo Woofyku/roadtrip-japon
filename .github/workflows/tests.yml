@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [smoke, e2e, regression, security, performance, tactile, route, budget, pluie]
+        suite: [smoke, e2e, regression, security, performance, tactile, route, budget, pluie, virages]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

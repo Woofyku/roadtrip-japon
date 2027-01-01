@@ -1,5 +1,5 @@
 // État du voyage et sa sauvegarde : base partagée, annulation, reprise après panne. Testé dans tests/integration.
-// trip/meta {title,start,autonomie?,budget?{moto,niveau,taux,vol}} · days/<id> {pos,title,go,stops[],acts[{t,d,lat?,lon?,ok,min?,h?,ou?,prix?}],night,note,prix?,pluie?} · places/<id> {name,lat,lon}
+// trip/meta {title,start,autonomie?,budget?{moto,niveau,taux,vol}} · days/<id> {pos,title,go,stops[],acts[{t,d,lat?,lon?,ok,min?,h?,ou?,prix?}],night,note,prix?,pluie?,virage?} · places/<id> {name,lat,lon}
 (function (root, make) { typeof module !== "undefined" ? module.exports = { createStore: make(require("./core.js")) } : root.createStore = make(root.CORE); })(this, C => {
   const clone = o => JSON.parse(JSON.stringify(o));
   const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;

@@ -3,7 +3,7 @@
 
 python3 tools/essence.py <fichier> où <fichier> est la réponse JSON d'un serveur Overpass à :
 [out:json][timeout:90];nwr[amenity=fuel](33.3,134.9,37.2,140.1);out center tags;
-Garde les stations à moins de 300 m d'un tronçon de site/legs.js. Données © contributeurs OpenStreetMap (ODbL).
+Garde les stations à moins de 300 m d'un tronçon de site/legs.js ou d'une variante de site/virages.js. Données © contributeurs OpenStreetMap (ODbL).
 """
 import json, math, os, re, sys
 ici = os.path.dirname(os.path.abspath(__file__)); site = os.path.join(ici, '..', 'site'); MAX = .3
@@ -26,6 +26,7 @@ def heures(h):
     if h == '24/7': return h
     m = re.fullmatch(r'(?:Mo-Su\s+)?0?(\d{1,2}:\d\d)-0?(\d{1,2}:\d\d)', h or ''); return f'{m[1]}-{m[2]}' if m else ''
 legs = json.loads(re.search(r'=(\{.*\})', open(os.path.join(site, 'legs.js')).read(), re.S)[1]); PAS = .01; grille = {}
+legs.update(json.loads(re.search(r'VIRAGES = (\{.*\})', open(os.path.join(site, 'virages.js')).read(), re.S)[1]))
 for l in legs.values():
     if l.get('f'): continue
     P = decode(l['p'])

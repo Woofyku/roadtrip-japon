@@ -18,8 +18,8 @@
   function budget(P, place, X, reglages) {
     const c = choix(reglages, X), m = X.motos[c.moto], L = location(P, place), loc = louer(m, L, X), jours = new Map(), T = { moto: loc.total, nuits: 0, repas: 0, visites: 0, route: 0 };
     for (const d of P) {
-      const n = nuit(d, c.niveau, X), auto = d.legs.reduce((s, l) => { const v = l.via || [l.a, l.b]; return s + v.slice(1).reduce((t, b, i) => t + (X.autoroute[v[i] + ">" + b] ?? X.autoroute[b + ">" + v[i]] ?? 0), 0); }, 0);
-      const j = { nuits: n.y, repas: Math.round(X.repas[c.niveau] * (n.repas ? .3 : 1)), visites: d.acts.reduce((s, a) => s + visite(a, X), 0), route: Math.round(d.km * m.l100 / 100 * X.essence + auto * X.peage), compris: n.repas }; j.total = j.nuits + j.repas + j.visites + j.route; jours.set(d.id, j); for (const k of ["nuits", "repas", "visites", "route"]) T[k] += j[k];
+      const n = nuit(d, c.niveau, X), auto = d.legs.reduce((s, l) => { if (l.virage) return s + l.auto; const v = l.via || [l.a, l.b]; return s + v.slice(1).reduce((t, b, i) => t + (X.autoroute[v[i] + ">" + b] ?? X.autoroute[b + ">" + v[i]] ?? 0), 0); }, 0);
+      const j = { nuits: n.y, repas: Math.round(X.repas[c.niveau] * (n.repas ? .3 : 1)), visites: d.acts.reduce((s, a) => s + visite(a, X), 0), route: Math.round(d.km * m.l100 / 100 * X.essence + auto * X.peage + d.legs.reduce((s, l) => s + (l.peage || 0), 0)), compris: n.repas }; j.total = j.nuits + j.repas + j.visites + j.route; jours.set(d.id, j); for (const k of ["nuits", "repas", "visites", "route"]) T[k] += j[k];
     }
     const sous = Object.values(T).reduce((a, b) => a + b, 0), imprevus = Math.round(sous * X.imprevus), total = sous + imprevus;
     return { ...c, jours, loc, postes: { ...T, imprevus }, total, euros: Math.round(total / c.taux) + c.vol, motos: Object.fromEntries(Object.entries(X.motos).map(([k, m]) => [k, louer(m, L, X)])) };

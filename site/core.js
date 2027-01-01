@@ -80,7 +80,7 @@
   function cleanDay(d) {
     d = d && typeof d === "object" ? d : {};
     return {
-      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }), ...prix(d.prix), ...(d.pluie === true ? { pluie: true } : {}),
+      pos: Number.isFinite(d.pos) ? d.pos : 0, title: text(d.title), night: text(d.night), note: text(d.note, 20000), ...(enMin(d.go) === null ? {} : { go: d.go }), ...prix(d.prix), ...(d.pluie === true ? { pluie: true } : {}), ...(typeof d.virage === "string" && /^[a-z]{1,20}$/.test(d.virage) ? { virage: d.virage } : {}),
       stops: Array.isArray(d.stops) ? d.stops.filter(s => typeof s === "string").slice(0, 40) : [],
       acts: Array.isArray(d.acts) ? d.acts.filter(a => a && typeof a === "object").slice(0, 200).map(a => ({ t: text(a.t), d: text(a.d), ...latlon(a.lat, a.lon), ok: !!a.ok, ...temporel(a), ...prix(a.prix) })) : []
     };
@@ -89,7 +89,7 @@
     let prev = null;
     return Object.entries(days).map(([id, d]) => ({ id, ...d })).sort((a, b) => a.pos - b.pos || (a.id < b.id ? -1 : 1)).map((d, i) => {
       const st = (Array.isArray(d.stops) ? d.stops : []).filter(place), way = prev && st.length ? [prev, ...st] : st, legs = [];
-      for (let k = 1; k < way.length; k++) if (way[k] !== way[k - 1]) legs.push({ a: way[k - 1], b: way[k], ...leg(way[k - 1], way[k]) });
+      for (let k = 1; k < way.length; k++) if (way[k] !== way[k - 1]) legs.push({ a: way[k - 1], b: way[k], ...leg(way[k - 1], way[k], d) });
       const o = { ...d, n: i + 1, from: prev, st, legs, km: legs.reduce((s, l) => s + (l.ferry ? 0 : l.km), 0), min: legs.reduce((s, l) => s + l.min, 0), est: legs.some(l => l.est) };
       if (st.length) prev = st[st.length - 1]; return o;
     });
@@ -97,7 +97,8 @@
   const mapsUrl = (d, place) => {
     const way = d.legs.length ? [d.from ?? d.legs[0].a, ...d.st] : d.st, f = id => { const p = place(id); return p.lat + "," + p.lon; }; if (!way.length) return "";
     if (way.length === 1) return "https://www.google.com/maps/search/?api=1&query=" + f(way[0]);
-    return "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + f(way[0]) + "&destination=" + f(way[way.length - 1]) + (way.length > 2 ? "&waypoints=" + way.slice(1, -1).map(f).join("%7C") : "");
+    const par = d.legs.length ? d.legs.flatMap((l, i) => [...(l.par || []).map(p => p.join()), ...(i < d.legs.length - 1 ? [f(l.b)] : [])]) : way.slice(1, -1).map(f);   // une variante impose ses points de passage
+    return "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + f(way[0]) + "&destination=" + f(way[way.length - 1]) + (par.length ? "&waypoints=" + par.join("%7C") : "");
   };
 
   // ---------- Affichage ----------

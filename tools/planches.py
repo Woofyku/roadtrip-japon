@@ -88,7 +88,7 @@ def lire(A, w, h, u0=0., v0=0., u1=1., v1=1.):         # A lue comme une texture
 REL = 5.0                                              # mi.webp : 5 m par niveau ; tuiles : 2 m par niveau
 def corridor():
     src = open('../site/legs.js').read(); L = json.loads(src[src.index('{'):src.rindex('}') + 1]) if '"p"' in src else None
-    out = subprocess.run(['node', '-e', "const {LEGS,PLACES,TEMPLATES}=require('../tests/helpers/site.js'),C=require('../site/core.js');console.log(JSON.stringify({l:Object.values(LEGS).filter(l=>!l.f).map(l=>C.decode(l.p)),p:Object.values(PLACES).map(p=>[p[1],p[2]])}))"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(['node', '-e', "const {LEGS,PLACES,VIRAGES}=require('../tests/helpers/site.js'),C=require('../site/core.js');console.log(JSON.stringify({l:[...Object.values(LEGS).filter(l=>!l.f),...Object.values(VIRAGES)].map(l=>C.decode(l.p)),p:Object.values(PLACES).map(p=>[p[1],p[2]])}))"], capture_output=True, text=True, check=True).stdout
     d = json.loads(out); return d['l'], d['p']
 def px11(la, lo): n = 2 ** 11 * 256; return (lo + 180) / 360 * n - 2 * X0, (1 - math.asinh(math.tan(la * RAD)) / math.pi) / 2 * n - 2 * Y0
 def utiles(marge=70):                                  # tuiles que la bande de route traverse vraiment

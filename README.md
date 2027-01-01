@@ -16,6 +16,7 @@ puis ouvrir http://localhost:8123. Ouverte ainsi, la page garde les modification
 - `route.js` : pleins conseillés, tronçons sans station, fichiers GPS
 - `budget.js`, `prix.js` : budget du voyage, et les prix avec leur source
 - `pluie.js`, `abris.js` : plan B quand il pleut, et les lieux à l'abri avec leur source
+- `detour.js`, `virages.js` : routes à virages, leurs tracés, péages et dates d'ouverture
 - `store.js` : programme, sauvegarde, annulation, modifications reçues
 - `estampe.js` : dessin de la carte (relief, eaux, forêts, villes, route, ciel), avec ses couleurs de jour, du soir et de nuit
 - `objets.js` : moto, pagodes, torii, châteaux, arbres et maisons, modélisés en code
@@ -55,6 +56,13 @@ L'horaire se calcule à l'affichage, rien n'est ajouté aux voyages déjà enreg
 - `abris.js` tient les lieux (horaires et prix relevés en décembre 2026, positions OpenStreetMap), ce qu'ils remplacent, et un conseil de route par jour. Un lieu fermé ce jour-là de la semaine n'est pas proposé.
 - La route est comptée 20 % plus longue sous la pluie : c'est une estimation.
 
+## Routes à virages
+
+- Certains jours proposent une route plus sinueuse à la place du tronçon habituel. L'horaire, la carte, le budget, les pleins, le lien Google Maps et le fichier GPS suivent. Seul son nom (`virage`) est enregistré : le programme d'origine ne change pas. Sous la pluie, la route normale reprend la main.
+- Un virage compte à partir de 35 degrés de changement de cap dans le même sens, mesuré tous les 40 m sur le tracé. C'est une mesure pour comparer les routes entre elles, pas un relevé officiel.
+- Une route fermée à la date du jour, ou interdite aux motos ce jour de la semaine, ne se choisit pas. Les jours fériés ne sont pas calculés : la page le rappelle.
+- Les dates d'ouverture changent chaque année avec la neige et les éboulements. Relevé de décembre 2026, source dans `tools/virages.json`. Pour ajouter une route : compléter ce fichier, puis `cd tools && python3 virages.py`, `essence.py` et `planches.py tuiles`.
+
 ## Photos
 
 Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacune garde la licence choisie par son auteur (CC0, domaine public, CC BY ou CC BY-SA), différente de celle du code. `photos.js` donne pour chaque fichier l'auteur, la licence et le lien vers l'original, et la page les affiche sous chaque journée et sous la photo agrandie. Elles ont été recadrées et réduites.
@@ -78,6 +86,7 @@ Les photos viennent de [Wikimedia Commons](https://commons.wikimedia.org). Chacu
 | Essence et GPS | `npx playwright test route` | `tests/unit/route.test.js`, `tests/browser` |
 | Budget | `npx playwright test budget` | `tests/unit/budget.test.js`, `tests/browser` |
 | Plan B pluie | `npx playwright test pluie` | `tests/unit/pluie.test.js`, `tests/browser` |
+| Routes à virages | `npx playwright test virages` | `tests/unit/virages.test.js`, `tests/browser` |
 | Tout | `npm test` | |
 
 La première fois : `npm ci`, puis `npx playwright install chromium`.
