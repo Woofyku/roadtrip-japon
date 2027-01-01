@@ -263,6 +263,7 @@ window.makeMap = (() => {
     requestAnimationFrame(loop); const brut = now - prev, dt = Math.min(80, brut); prev = now;
     if (tween) step(now); if (elan) elanStep(dt); if (wheel) wheelStep(dt); if (rider?.play) ride(now, Math.min(600, brut));   // en temps réel, même à quelques images par seconde
     if (padT) { const k = ease(Math.min(1, (now - padT.t0) / 380)); for (const i in pad) pad[i] = mix(padT.from[i], padTo[i], k); if (k >= 1) padT = null; offset(); }
+    if (rider && !rider.free && !rider.play && !tween && lines.length && Math.abs(E.surPiste(rider.f)[1] * 1000 - rider.pos[1]) > .5) seek(rider.f);   // à l'arrêt, le relief fin arrive parfois après la caméra : on se recale dessus
     { const w = serre && rider && !rider.free ? 1 : 0; if (roule !== w) { roule = calm ? w : Math.abs(w - roule) < .01 ? w : mix(roule, w, 1 - Math.exp(-dt / 260)); offset(); } }
     if (prog < 1) { prog = Math.min(1, (now - prog0) / 1700); prog = prog >= 1 ? 1 : ease(prog); dirty = true; }
     ctl.maxPolarAngle = flat ? .001 : Math.max(penche(orbit().radius), tween ? 1.5 : 0);

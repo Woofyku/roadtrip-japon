@@ -74,3 +74,8 @@ test("bord de route : ni poteau ni glissière sur la chaussée, et des virages a
   });
   expect(r.poteaux).toBeGreaterThan(200); expect(r.poteau).toBeGreaterThan(.2); expect(r.lisse).toBeGreaterThan(.155); expect(r.angle).toBeLessThan(45);
 });
+// Le relief fin arrive parfois après la caméra : à l'arrêt, la moto restait trop bas, sous les boutons
+test("téléphone : en pause avant le premier mètre, la moto reste au-dessus des commandes", async ({ app, page }) => {
+  await page.setViewportSize({ width: 390, height: 780 }); await app.open(); await app.row(4).click(); await page.getByRole("button", { name: "Rouler cette journée" }).click(); await page.locator("#ride").click(); await page.locator("#prof").focus(); await page.keyboard.press("Home");
+  const ecart = () => page.evaluate(() => { const v = ROADTRIP.map.view; return v.moving ? 0 : document.querySelector("#vues").getBoundingClientRect().y - ROADTRIP.map.screen(v.lat, v.lon)[1]; }); await expect.poll(ecart).toBeGreaterThan(20); await page.waitForTimeout(1000); expect(await ecart()).toBeGreaterThan(20); expect(await ecart()).toBeLessThan(300);
+});
